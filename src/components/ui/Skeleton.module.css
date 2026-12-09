@@ -1,0 +1,49 @@
+.skeleton {
+  display: block;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--color-mist) 0%,
+    var(--color-line) 50%,
+    var(--color-mist) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonSweep 1.6s var(--ease-editorial) infinite;
+}
+
+.text {
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+.heading {
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+}
+
+.block {
+  height: var(--space-24);
+  border-radius: var(--radius-md);
+}
+
+.circle {
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: 50%;
+}
+
+@keyframes skeletonSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--color-mist);
+  }
+}

@@ -1,0 +1,83 @@
+.heading {
+  margin: var(--space-0);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.015em;
+}
+
+.headingDisplay {
+  font-size: var(--text-3xl);
+}
+
+.heading2xl {
+  font-size: var(--text-2xl);
+}
+
+.headingXl {
+  font-size: var(--text-xl);
+}
+
+.headingLg {
+  font-size: var(--text-lg);
+}
+
+.text {
+  margin: var(--space-0);
+  font-family: var(--font-body);
+  line-height: var(--leading-normal);
+}
+
+.textXs {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.textSm {
+  font-size: var(--text-sm);
+}
+
+.textBase {
+  font-size: var(--text-base);
+}
+
+.textLg {
+  font-size: var(--text-lg);
+}
+
+.measure {
+  max-width: var(--measure);
+}
+
+.weightRegular {
+  font-weight: 400;
+}
+
+.weightMedium {
+  font-weight: 500;
+}
+
+.weightSemibold {
+  font-weight: 600;
+}
+
+.toneDefault {
+  color: var(--color-ink);
+}
+
+.toneMuted {
+  color: var(--color-ink-muted);
+}
+
+.toneNavy {
+  color: var(--color-navy);
+}
+
+.toneLeaf {
+  color: var(--color-leaf-ink);
+}
+
+.toneInverse {
+  color: var(--color-surface);
+}

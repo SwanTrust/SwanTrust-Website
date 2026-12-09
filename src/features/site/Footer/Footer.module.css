@@ -1,0 +1,104 @@
+.footer {
+  background-color: var(--color-surface);
+  border-top: var(--border-thin) solid var(--color-line);
+  padding-top: var(--space-16);
+  padding-bottom: var(--space-8);
+}
+
+.topGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(160px, 0.7fr) minmax(220px, 1fr);
+  gap: var(--space-10);
+  padding-bottom: var(--space-10);
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.brandCol {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.brandHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.logoBox {
+  width: var(--space-12);
+  flex-shrink: 0;
+}
+
+.logoFrame {
+  border-radius: var(--radius-sm);
+}
+
+.brandTitle {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.col {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.linkList {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.navButton {
+  padding: var(--space-1) var(--space-0);
+  border: var(--space-0);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-editorial);
+}
+
+.navButton:hover {
+  color: var(--color-navy);
+}
+
+.contactList {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.contactLink {
+  color: var(--color-sky-ink);
+  text-decoration: none;
+}
+
+.contactLink:hover {
+  color: var(--color-navy);
+  text-decoration: underline;
+}
+
+.bottomBar {
+  padding-top: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.adminLink {
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+@media (max-width: 900px) {
+  .topGrid {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+}

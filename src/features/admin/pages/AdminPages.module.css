@@ -1,0 +1,168 @@
+.gridCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.statCard {
+  padding: var(--space-4);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.checklist {
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.checkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.checkMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.alertBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-warning-bg);
+  border: var(--border-thin) solid var(--color-warning-border);
+  color: var(--color-warning-ink);
+  font-size: var(--text-sm);
+}
+
+.mediaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.mediaCard {
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.quickLink {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-sky-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.presetBtn {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: var(--border-thin) solid var(--color-line);
+  background-color: var(--color-paper);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-editorial);
+}
+
+.presetBtn:hover {
+  border-color: var(--color-navy);
+}
+
+.swatchStrip {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.swatchDot {
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-sm);
+  border: var(--border-thin) solid var(--color-line);
+}
+
+.iconPickerGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.iconOption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.iconOptionActive {
+  border-color: var(--color-navy);
+  background-color: var(--color-mist);
+  color: var(--color-navy);
+  font-weight: 600;
+}
+
+.meterTrack {
+  width: 100%;
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-mist);
+  border: var(--border-thin) solid var(--color-line);
+  overflow: hidden;
+}
+
+.meterFill {
+  height: 100%;
+  background-color: var(--color-navy);
+  transition: width var(--duration-fast) var(--ease-editorial);
+}

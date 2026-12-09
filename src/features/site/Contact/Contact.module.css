@@ -1,0 +1,118 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.infoCol {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.detailsList {
+  margin-top: var(--space-2);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.detailItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding-block: var(--space-4);
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.detailIcon {
+  color: var(--color-navy);
+  margin-top: 2px;
+}
+
+.detailBody {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 500;
+  color: var(--color-sky-ink);
+  justify-self: start;
+}
+
+.formPanel {
+  background-color: var(--color-surface);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+  padding: var(--space-8);
+  display: grid;
+  gap: var(--space-5);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.queryMeta {
+  display: flex;
+  justify-content: flex-end;
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.queryMetaWarn {
+  color: var(--color-danger-ink);
+  font-weight: 500;
+}
+
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.submitRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.confirmation {
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-success-bg);
+  border: var(--border-thin) solid var(--color-success-border);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.confirmationHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-leaf-ink);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+}
+
+@media (max-width: 480px) {
+  .formPanel {
+    padding: var(--space-5);
+  }
+}

@@ -1,0 +1,85 @@
+.header {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-10);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.tileWide {
+  grid-column: span 7;
+}
+
+.tileStandard {
+  grid-column: span 5;
+}
+
+.tileBtn {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-0);
+  border: var(--space-0);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.imageWrap {
+  transition: border-color var(--duration-fast) var(--ease-editorial);
+}
+
+.tileBtn:hover .imageWrap {
+  border-color: var(--color-sky);
+}
+
+.tileMeta {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tileTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.emptyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.emptyBox {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+@media (max-width: 900px) {
+  .tileWide,
+  .tileStandard {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tileWide,
+  .tileStandard {
+    grid-column: span 1;
+  }
+}

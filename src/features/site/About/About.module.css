@@ -1,0 +1,64 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.introColumn {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.pillarsList {
+  margin-top: var(--space-4);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.pillarItem {
+  padding-block: var(--space-4);
+  border-bottom: var(--border-thin) solid var(--color-line);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.statementColumn {
+  background-color: var(--color-mist);
+  border-left: var(--border-thick) solid var(--color-navy);
+  border-radius: var(--radius-sm);
+  padding: var(--space-8);
+  display: grid;
+  gap: var(--space-6);
+}
+
+.statementBlock {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.visionQuote {
+  margin: var(--space-0);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+  color: var(--color-navy);
+}
+
+.quoteMark {
+  color: var(--color-leaf);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+}
+
+@media (max-width: 480px) {
+  .statementColumn {
+    padding: var(--space-6);
+  }
+}

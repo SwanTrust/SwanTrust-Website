@@ -1,0 +1,55 @@
+.section {
+  position: relative;
+  width: 100%;
+  scroll-margin-top: var(--nav-height);
+}
+
+.rhythmCompact {
+  padding-block: var(--space-10);
+}
+
+.rhythmDefault {
+  padding-block: var(--space-16);
+}
+
+.rhythmSpacious {
+  padding-block: var(--space-24);
+}
+
+.surfacePaper {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.surfaceMist {
+  background-color: var(--color-mist);
+  color: var(--color-ink);
+}
+
+.surfaceWhite {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.surfaceNavy {
+  background-color: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.borderTop {
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.borderBottom {
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+@media (max-width: 640px) {
+  .rhythmDefault {
+    padding-block: var(--space-12);
+  }
+
+  .rhythmSpacious {
+    padding-block: var(--space-16);
+  }
+}
