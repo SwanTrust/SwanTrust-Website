@@ -32,7 +32,7 @@ export function GetInvolved({ getInvolved }: GetInvolvedProps) {
   return (
     <Section
       id="getInvolved"
-      surface="surface"
+      surface="paper"
       rhythm="spacious"
       borderBottom
       ariaLabelledBy="get-involved-heading"

@@ -1,7 +1,11 @@
 .gridCards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--border-thin);
+  background-color: var(--color-line-subtle);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
 .gridTwo {
@@ -12,11 +16,39 @@
 
 .statCard {
   padding: var(--space-4);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-paper);
+  background-color: var(--color-surface);
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.whatsappTestRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.themeSpecimen {
+  padding: var(--space-5);
+  border-radius: var(--radius-sm);
+  border: var(--border-thin) solid;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.themeSpecimenMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 480px) {
+  .whatsappTestRow {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
 }
 
 .checklist {
@@ -110,8 +142,11 @@
   transition: border-color var(--duration-fast) var(--ease-editorial);
 }
 
-.presetBtn:hover {
+.presetBtn:hover,
+.presetBtn[aria-pressed='true'] {
   border-color: var(--color-navy);
+  background-color: var(--color-paper);
+  box-shadow: var(--shadow-xs);
 }
 
 .swatchStrip {
@@ -163,6 +198,6 @@
 
 .meterFill {
   height: 100%;
-  background-color: var(--color-navy);
-  transition: width var(--duration-fast) var(--ease-editorial);
+  background-color: var(--color-growth);
+  transition: width var(--duration-medium) var(--ease-editorial);
 }

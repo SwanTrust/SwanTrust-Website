@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { FieldContext } from './FieldContext';
+import { Icon } from './Icon';
 import styles from './Form.module.css';
 
 export interface FieldProps {
@@ -62,7 +64,8 @@ export function Field({
 
         {error ? (
           <p id={errorId} role="alert" className={styles.error}>
-            {error}
+            <Icon icon={AlertCircle} size="xs" />
+            <span>{error}</span>
           </p>
         ) : null}
       </div>

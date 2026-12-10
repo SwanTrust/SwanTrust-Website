@@ -7,18 +7,21 @@
   border: var(--border-thin) solid transparent;
   font-family: var(--font-body);
   font-weight: 500;
+  line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  user-select: none;
   transition:
-    background-color var(--duration-fast) var(--ease-editorial),
-    border-color var(--duration-fast) var(--ease-editorial),
-    color var(--duration-fast) var(--ease-editorial),
-    transform var(--duration-fast) var(--ease-editorial);
+    background-color var(--duration-short) var(--ease-editorial),
+    border-color var(--duration-short) var(--ease-editorial),
+    color var(--duration-short) var(--ease-editorial),
+    box-shadow var(--duration-short) var(--ease-editorial),
+    transform var(--duration-short) var(--ease-editorial);
 }
 
 .base:active:not(:disabled):not([aria-disabled='true']) {
-  transform: translateY(1px);
+  transform: translateY(var(--press-offset)) scale(0.99);
 }
 
 .sizeSm {
@@ -40,27 +43,72 @@
 }
 
 .variantPrimary {
-  background-color: var(--color-navy);
-  border-color: var(--color-navy);
-  color: var(--color-surface);
+  position: relative;
+  overflow: hidden;
+  z-index: 0;
+  background-color: var(--color-cta-bg);
+  border-color: var(--color-cta-bg);
+  color: var(--color-cta-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
 }
 
-.variantPrimary:hover:not(:disabled):not([aria-disabled='true']) {
-  background-color: var(--color-ink);
-  border-color: var(--color-ink);
-  color: var(--color-surface);
+.variantPrimary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--color-cta-hover-bg);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--duration-medium) var(--ease-editorial);
+}
+
+.variantPrimary:hover:not(:disabled):not([aria-disabled='true'])::before,
+.variantPrimary:focus-visible:not(:disabled):not([aria-disabled='true'])::before {
+  transform: scaleX(1);
+}
+
+.variantPrimary:hover:not(:disabled):not([aria-disabled='true']),
+.variantPrimary:focus-visible:not(:disabled):not([aria-disabled='true']) {
+  border-color: var(--color-cta-hover-bg);
+  color: var(--color-cta-hover-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.variantPrimary:focus-visible {
+  outline-color: var(--color-cta-hover-bg);
+  box-shadow: 0 0 0 3px var(--color-focus-ring-cta);
 }
 
 .variantSecondary {
-  background-color: var(--color-surface);
-  border-color: var(--color-line);
+  background-color: var(--color-paper);
+  border-color: var(--color-navy);
   color: var(--color-navy);
+  box-shadow: var(--shadow-xs);
 }
 
 .variantSecondary:hover:not(:disabled):not([aria-disabled='true']) {
   background-color: var(--color-mist);
-  border-color: var(--color-navy);
-  color: var(--color-navy);
+  border-color: var(--color-midnight);
+  color: var(--color-midnight);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+:global([data-surface='midnight']) .variantSecondary,
+:global([data-surface='navy']) .variantSecondary {
+  background-color: transparent;
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+
+:global([data-surface='midnight'])
+  .variantSecondary:hover:not(:disabled):not([aria-disabled='true']),
+:global([data-surface='navy']) .variantSecondary:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: color-mix(in srgb, var(--color-gold) 14%, transparent);
+  border-color: var(--color-gold);
+  color: var(--color-gold);
 }
 
 .variantQuiet {
@@ -71,7 +119,7 @@
 
 .variantQuiet:hover:not(:disabled):not([aria-disabled='true']) {
   background-color: var(--color-mist);
-  color: var(--color-navy);
+  color: var(--color-brand);
 }
 
 .variantLink {
@@ -79,19 +127,20 @@
   padding: var(--space-1) var(--space-0);
   background-color: transparent;
   border-color: transparent;
-  color: var(--color-sky-ink);
+  color: var(--color-brand);
   text-decoration: underline;
   text-decoration-thickness: var(--border-thin);
   text-underline-offset: var(--space-1);
 }
 
 .variantLink:hover:not(:disabled):not([aria-disabled='true']) {
-  color: var(--color-navy);
+  color: var(--color-cta-ink);
 }
 
 .disabled {
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .iconOnly {
@@ -110,6 +159,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .variantPrimary::before {
+    transition: none;
+  }
+
+  .base:hover:not(:disabled):not([aria-disabled='true']),
+  .base:active:not(:disabled):not([aria-disabled='true']) {
+    transform: none;
+  }
+
   .spinner {
     animation: none;
   }

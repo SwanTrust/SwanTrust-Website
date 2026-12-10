@@ -4,6 +4,7 @@ import { Container, Heading, Icon, Tag, Text } from '@/components/ui';
 import { StyleguideForms } from './StyleguideForms';
 import { StyleguideMediaAndMotion } from './StyleguideMediaAndMotion';
 import styles from './StyleguidePage.module.css';
+import { StyleguideTokens } from './StyleguideTokens';
 import { StyleguideTypographyAndButtons } from './StyleguideTypographyAndButtons';
 
 export function StyleguidePage() {
@@ -15,7 +16,7 @@ export function StyleguidePage() {
             <div className={styles.stackSm}>
               <div className={styles.row}>
                 <Tag tone="navy">Dev-Only Route</Tag>
-                <Tag tone="neutral">Stage 2 Primitives</Tag>
+                <Tag tone="neutral">Design System & Primitives</Tag>
               </div>
               <Heading as="h1" size="2xl">
                 SWAN Trust UI Styleguide
@@ -33,6 +34,7 @@ export function StyleguidePage() {
       </header>
 
       <main>
+        <StyleguideTokens />
         <StyleguideTypographyAndButtons />
         <StyleguideMediaAndMotion />
         <StyleguideForms />

@@ -22,8 +22,10 @@ export { Lightbox, type LightboxItem, type LightboxProps } from './Lightbox';
 export { Modal, type ModalProps, type ModalSize } from './Modal';
 export {
   Reveal,
+  RevealCurtain,
   RevealGroup,
   RevealItem,
+  type RevealCurtainProps,
   type RevealGroupProps,
   type RevealItemProps,
   type RevealProps,

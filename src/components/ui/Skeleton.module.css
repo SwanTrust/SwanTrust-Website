@@ -4,10 +4,12 @@
   background: linear-gradient(
     90deg,
     var(--color-mist) 0%,
-    var(--color-line) 50%,
+    var(--color-surface-subtle) 45%,
+    var(--color-line-subtle) 50%,
+    var(--color-surface-subtle) 55%,
     var(--color-mist) 100%
   );
-  background-size: 200% 100%;
+  background-size: 220% 100%;
   animation: skeletonSweep 1.6s var(--ease-editorial) infinite;
 }
 

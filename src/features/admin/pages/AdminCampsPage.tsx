@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Field, Select, Switch, TextArea, TextInput } from '@/components/ui';
 import type { CampRecord, CampStatus } from '@/content/schema';
+import { MAX_HOME_CAMP_LIMIT, MIN_HOME_CAMP_LIMIT, normalizeHomeCampLimit } from '@/lib/camps';
 import {
   duplicateArrayItem,
   makeStableId,
@@ -17,6 +19,17 @@ export function AdminCampsPage() {
   const campsSection = useContentStore((s) => s.draft.campsSection);
   const camps = useContentStore((s) => s.draft.camps);
   const updateDraft = useContentStore((s) => s.updateDraft);
+  const [homeLimitInput, setHomeLimitInput] = useState(String(campsSection.homeLimit));
+
+  useEffect(() => {
+    setHomeLimitInput(String(campsSection.homeLimit));
+  }, [campsSection.homeLimit]);
+
+  const parsedLimit = Number(homeLimitInput);
+  const homeLimitValid =
+    Number.isInteger(parsedLimit) &&
+    parsedLimit >= MIN_HOME_CAMP_LIMIT &&
+    parsedLimit <= MAX_HOME_CAMP_LIMIT;
 
   const setCamps = (next: CampRecord[]) => {
     updateDraft((cur) => ({ ...cur, camps: next }), 'camps');
@@ -73,12 +86,82 @@ export function AdminCampsPage() {
             }
           />
         </Field>
+        <div className={styles.gridTwo}>
+          <Field
+            label="Number of camps on home page"
+            hint="Latest published camps shown on the home timeline (1 to 6)."
+            error={!homeLimitValid ? 'Enter a whole number from 1 to 6.' : undefined}
+            required
+          >
+            <TextInput
+              type="number"
+              min={MIN_HOME_CAMP_LIMIT}
+              max={MAX_HOME_CAMP_LIMIT}
+              value={homeLimitInput}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setHomeLimitInput(raw);
+                const nextNum = Number(raw);
+                if (
+                  raw.trim().length > 0 &&
+                  Number.isInteger(nextNum) &&
+                  nextNum >= MIN_HOME_CAMP_LIMIT &&
+                  nextNum <= MAX_HOME_CAMP_LIMIT
+                ) {
+                  updateDraft(
+                    (cur) => ({
+                      ...cur,
+                      campsSection: { ...cur.campsSection, homeLimit: nextNum },
+                    }),
+                    'camps',
+                  );
+                }
+              }}
+              onBlur={() => {
+                const clamped = normalizeHomeCampLimit(Number(homeLimitInput));
+                setHomeLimitInput(String(clamped));
+                if (clamped !== campsSection.homeLimit) {
+                  updateDraft(
+                    (cur) => ({
+                      ...cur,
+                      campsSection: { ...cur.campsSection, homeLimit: clamped },
+                    }),
+                    'camps',
+                  );
+                }
+              }}
+            />
+          </Field>
+          <Field
+            label="View all button label"
+            hint="Shown below the home timeline with total count when more camps exist."
+            error={
+              !isNonEmptyText(campsSection.viewAllLabel) ? 'Button label required.' : undefined
+            }
+            required
+          >
+            <TextInput
+              value={campsSection.viewAllLabel}
+              onChange={(e) =>
+                updateDraft(
+                  (cur) => ({
+                    ...cur,
+                    campsSection: { ...cur.campsSection, viewAllLabel: e.target.value },
+                  }),
+                  'camps',
+                )
+              }
+            />
+          </Field>
+        </div>
       </EditorSection>
 
       <EditorSection title="Camp Records">
         <RepeaterList<CampRecord>
           items={camps}
+          defaultCollapsed
           addLabel="Add medical camp"
+          emptyMessage="No medical camps recorded yet. Add your first camp record below."
           getItemTitle={(item) =>
             `${item.venue} — ${item.dateDisplay || 'To be announced'} (${item.published ? 'Published' : 'Hidden'})`
           }

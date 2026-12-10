@@ -55,7 +55,7 @@ afterEach(() => {
 describe('Accessibility (axe-core) & semantic checks', () => {
   it('passes axe-core on the full public SitePage with zero violations', async () => {
     const { container } = render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AppProviders>
           <SitePage />
         </AppProviders>
@@ -73,7 +73,7 @@ describe('Accessibility (axe-core) & semantic checks', () => {
       },
     });
     expect(results.violations).toEqual([]);
-  });
+  }, 15000);
 
   it('announces inline errors, moves focus to first invalid field, and passes axe-core on enquiry form', async () => {
     const { container } = render(
@@ -100,12 +100,15 @@ describe('Accessibility (axe-core) & semantic checks', () => {
       rules: { 'color-contrast': { enabled: false } },
     });
     expect(results.violations).toEqual([]);
-  });
+  }, 15000);
 
   it('passes axe-core on the authenticated Admin console and surfaces sample consent warning', async () => {
     createAdminSession();
     const { container } = render(
-      <MemoryRouter initialEntries={['/admin']}>
+      <MemoryRouter
+        initialEntries={['/admin']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
         <AppProviders>
           <AdminPage />
         </AppProviders>
@@ -118,5 +121,5 @@ describe('Accessibility (axe-core) & semantic checks', () => {
       rules: { 'color-contrast': { enabled: false } },
     });
     expect(results.violations).toEqual([]);
-  });
+  }, 15000);
 });

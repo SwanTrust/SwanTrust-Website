@@ -20,19 +20,19 @@
   border: var(--border-thin) solid var(--color-line);
   background-color: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-md);
 }
 
 .info {
-  border-left: var(--border-thick) solid var(--color-sky);
+  border-left: var(--border-thick) solid var(--color-brand);
 }
 
 .success {
-  border-left: var(--border-thick) solid var(--color-leaf);
+  border-left: var(--border-thick) solid var(--color-growth);
 }
 
 .warning {
-  border-left: var(--border-thick) solid var(--color-warning-border);
+  border-left: var(--border-thick) solid var(--color-cta);
 }
 
 .error {

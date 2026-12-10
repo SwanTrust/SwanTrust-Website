@@ -16,7 +16,7 @@
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
   white-space: nowrap;
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-sm);
   pointer-events: none;
 }
 

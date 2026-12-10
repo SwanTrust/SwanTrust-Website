@@ -1,0 +1,18 @@
+.curtainRoot {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.curtainMask {
+  width: 100%;
+  height: 100%;
+}
+
+.curtainBlade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  border-left: var(--border-thick) solid var(--color-gold);
+}

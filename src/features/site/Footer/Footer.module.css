@@ -1,6 +1,7 @@
 .footer {
-  background-color: var(--color-surface);
-  border-top: var(--border-thin) solid var(--color-line);
+  background-color: var(--color-midnight);
+  color: var(--color-dark-text);
+  border-top: var(--border-thick) solid var(--color-gold);
   padding-top: var(--space-16);
   padding-bottom: var(--space-8);
 }
@@ -10,7 +11,7 @@
   grid-template-columns: minmax(0, 1.3fr) minmax(160px, 0.7fr) minmax(220px, 1fr);
   gap: var(--space-10);
   padding-bottom: var(--space-10);
-  border-bottom: var(--border-thin) solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-dark-line);
 }
 
 .brandCol {
@@ -22,21 +23,36 @@
 .brandHeader {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
-.logoBox {
-  width: var(--space-12);
+.logoCircle {
+  width: var(--space-14);
+  height: var(--space-14);
   flex-shrink: 0;
+  padding: var(--space-1);
+  background-color: var(--color-paper);
+  border: var(--border-thick) solid var(--color-gold);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .logoFrame {
-  border-radius: var(--radius-sm);
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
 }
 
 .brandTitle {
   display: grid;
   gap: var(--space-1);
+}
+
+.mutedOnBrand {
+  color: var(--color-dark-muted);
 }
 
 .col {
@@ -52,34 +68,40 @@
 
 .navButton {
   padding: var(--space-1) var(--space-0);
+  min-height: var(--space-6);
   border: var(--space-0);
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--color-dark-muted);
   font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-editorial);
+  transition: color var(--duration-short) var(--ease-editorial);
 }
 
 .navButton:hover {
-  color: var(--color-navy);
+  color: var(--color-gold);
+  text-decoration: underline;
 }
 
 .contactList {
   display: grid;
   gap: var(--space-2);
   font-size: var(--text-sm);
-  color: var(--color-ink-muted);
+  color: var(--color-dark-muted);
 }
 
 .contactLink {
-  color: var(--color-sky-ink);
-  text-decoration: none;
+  color: var(--color-dark-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-dark-line);
+  transition:
+    color var(--duration-short) var(--ease-editorial),
+    text-decoration-color var(--duration-short) var(--ease-editorial);
 }
 
 .contactLink:hover {
-  color: var(--color-navy);
-  text-decoration: underline;
+  color: var(--color-gold);
+  text-decoration-color: var(--color-gold);
 }
 
 .bottomBar {
@@ -93,7 +115,12 @@
 
 .adminLink {
   font-size: var(--text-xs);
-  color: var(--color-ink-muted);
+  color: var(--color-dark-muted);
+  transition: color var(--duration-short) var(--ease-editorial);
+}
+
+.adminLink:hover {
+  color: var(--color-gold);
 }
 
 @media (max-width: 900px) {

@@ -25,6 +25,21 @@ Front-end-only public website and browser-based admin workspace for **SWAN Publi
 - **Framer Motion + Lucide React + `@fontsource-variable`**: Restrained editorial transitions (`prefers-reduced-motion` aware), crisp line icons, and self-hosted variable fonts (no external network requests).
 - **Vitest + `axe-core` + Testing Library**: Automated unit tests and DOM accessibility verification.
 
+## Design System & Consistency Guide
+
+All tokens, motion presets, and primitives live in [src/styles/tokens.css](src/styles/tokens.css), [src/lib/motion.ts](src/lib/motion.ts), and `src/components/ui/`, and can be inspected interactively at `/#/styleguide` during development (`npm run dev`).
+
+- **Theme-Driven Colours (`tokens.css` & `AppProviders`)**
+  - Editable base CSS variables: `--color-ink`, `--color-navy`, `--color-leaf`, `--color-sky`, `--color-mist`, `--color-paper`, and `--color-line`.
+  - Contrast-safe derived tokens (`--color-ink-muted`, `--color-ink-subtle`, `--color-leaf-ink`, `--color-sky-ink`, `--color-navy-hover`, `--color-surface-subtle`, `--color-line-subtle`, `--color-line-strong`) are computed via `color-mix()` so updates in **Admin -> Theme & Fonts** propagate uniformly across the site while preserving WCAG AA contrast.
+- **Typography & Spacing**
+  - Self-hosted variable fonts: **Fraunces Variable** (`--font-display`, with optical sizing) for headings and **Public Sans Variable** (`--font-body`) for body copy (optional bundled alternatives: Lora Variable and Inter Variable).
+  - Fluid type scale (`--text-xs` through `--text-3xl`) using `clamp()`, body line-length cap (`--measure: 66ch`), `4/8px` spacing scale (`--space-1` through `--space-24`), strictly two border radii (`--radius-sm: 4px`, `--radius-md: 12px`), hairline dividers (`--border-thin: 1px`), and a restrained 3-step elevation scale (`--shadow-xs`, `--shadow-sm`, `--shadow-md`).
+- **Motion (`src/lib/motion.ts`)**
+  - Single easing curve (`cubic-bezier(0.22, 1, 0.36, 1)`) with `short` (`180ms`), `medium` (`420ms`), and `long` (`580ms`) durations, `14px` reveal travel (`--reveal-distance`), and `useEditorialMotion()` helpers (`revealVariants`, `staggerVariants`, `interactiveProps`) that automatically honor `prefers-reduced-motion`.
+- **Keeping New Sections Consistent**
+  - Always wrap public bands in `<Section>` + `<Container>` with alternating `surface` tones (`paper`, `mist`, `surface`) and `borderBottom` dividers, read all copy/media from `useResolvedSiteContent()`, render every image via `<SmartImage>` (preserving aspect ratios and neutral placeholders), never hardcode colours or fonts outside CSS custom properties, and run `npm run check:emoji`, `npm run lint`, `npm test`, and `npm run build` before finishing.
+
 ## Scripts
 
 - `npm run dev` — Start the Vite development server.
@@ -71,13 +86,13 @@ Every image renders through `<SmartImage>`, which preserves aspect ratio and sho
 - `public/images/brand/hero-community.jpg`
 - `public/images/founders/dr-swapna-sri-boppana.jpg`
 - `public/images/founders/mr-boppana-nageswara-rao.jpg`
-- `public/images/camps/thadigadapa-2026-06.jpg`
-- `public/images/camps/manthena-2026-07.jpg`
-- `public/images/camps/penamanuru-upcoming.jpg`
-- `public/images/gallery/flood-relief-vijayawada-2024.jpg`
-- `public/images/gallery/school-health-awareness.jpg`
-- `public/images/gallery/summer-buttermilk-drive.jpg`
-- `public/images/gallery/winter-blanket-drive.jpg`
+- `public/images/gallery/kodanda ramalayam.jpeg` (already present)
+- `public/images/gallery/manthena village.jpeg` (already present)
+- `public/images/gallery/zphs penamaluru.jpeg` (already present)
+- `public/images/gallery/flood relief.webp` (already present)
+- `public/images/gallery/school hygine.webp` (already present)
+- `public/images/gallery/hydration.webp` (already present)
+- `public/images/gallery/winter (1).webp` (already present)
 
 ## Admin Passcode & Security Notice
 

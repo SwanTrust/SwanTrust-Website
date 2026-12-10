@@ -28,6 +28,7 @@ export function WhatsAppEnquiryForm({
   fallbackPhone,
 }: WhatsAppEnquiryFormProps) {
   const prefillMessage = useEnquiryStore((state) => state.prefillMessage);
+  const prefillSource = useEnquiryStore((state) => state.prefillSource);
   const prefillNonce = useEnquiryStore((state) => state.prefillNonce);
   const clearPrefill = useEnquiryStore((state) => state.clearPrefill);
 
@@ -100,6 +101,23 @@ export function WhatsAppEnquiryForm({
       <Heading as="h3" size="xl" tone="navy">
         {contact.formHeading}
       </Heading>
+
+      {prefillSource ? (
+        <div role="status" className={styles.prefillNotice}>
+          <span>
+            Enquiry pre-filled for <strong>{prefillSource}</strong>
+          </span>
+          <Button
+            variant="link"
+            onClick={() => {
+              clearPrefill();
+              setQuery('');
+            }}
+          >
+            Clear
+          </Button>
+        </div>
+      ) : null}
 
       {!whatsappAvailable ? (
         <div role="status" className={styles.confirmation}>

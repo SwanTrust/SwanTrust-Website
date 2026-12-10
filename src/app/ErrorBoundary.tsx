@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { Button, Container, Heading, Section, Text } from '@/components/ui';
+import styles from './ErrorBoundary.module.css';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -21,7 +22,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <Section surface="paper" rhythm="spacious">
           <Container width="narrow">
-            <div style={{ display: 'grid', gap: 'var(--space-4)', justifyItems: 'start' }}>
+            <div className={styles.stack}>
               <Heading as="h1" size="2xl" tone="navy">
                 Something unexpected happened
               </Heading>
@@ -29,7 +30,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 We encountered an issue rendering this view. Reloading the page or returning to the
                 home section usually resolves it right away.
               </Text>
-              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+              <div className={styles.actions}>
                 <Button variant="primary" onClick={() => window.location.reload()}>
                   Reload page
                 </Button>

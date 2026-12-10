@@ -2,6 +2,7 @@ dist
 node_modules
 docs/*.docx
 docs/PROJECT_BRIEF.md
+docs/UI_ENHANCEMENT_BRIEF.md
 public/images/*.jpeg
 public/images/*.jpg
 public/images/*.png

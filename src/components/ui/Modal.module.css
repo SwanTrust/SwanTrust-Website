@@ -10,6 +10,10 @@
   overflow-y: auto;
 }
 
+.overlayStacked {
+  z-index: calc(var(--z-modal) + 10);
+}
+
 .panel {
   position: relative;
   width: 100%;
@@ -19,7 +23,7 @@
   color: var(--color-ink);
   border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-md);
   padding: var(--space-6);
 }
 

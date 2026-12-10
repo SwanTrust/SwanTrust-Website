@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ShieldAlert, UploadCloud } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Heading, Icon, Tag, Text } from '@/components/ui';
+import { Button, Heading, Icon, Tag, Text, useToast } from '@/components/ui';
 import type { SectionId } from '@/content/schema';
 import { listStoredImages } from '@/lib/imageDb';
 import { getLocalStorageBytesUsed } from '@/lib/storage';
@@ -11,6 +11,7 @@ import styles from './AdminPages.module.css';
 
 const SECTION_ROUTES: Record<SectionId, string> = {
   hero: '/admin/hero',
+  moments: '/admin/moments',
   stats: '/admin/stats',
   about: '/admin/about',
   founders: '/admin/founders',
@@ -31,9 +32,11 @@ function formatDateTime(iso: string | undefined): string {
 }
 
 export function AdminOverviewPage() {
-  const { draft, published, hasUnsavedChanges, snapshots, sectionEditedAt } = useContentStore();
+  const { draft, published, hasUnsavedChanges, snapshots, sectionEditedAt, publishDraft } =
+    useContentStore();
   const [mediaStats, setMediaStats] = useState({ count: 0, bytes: 0 });
   const localBytes = getLocalStorageBytesUsed();
+  const { showToast } = useToast();
 
   useEffect(() => {
     void listStoredImages()
@@ -51,6 +54,27 @@ export function AdminOverviewPage() {
     <EditorPage
       title="Workspace Overview"
       description="Monitor draft status, section edit history, consent flags, and browser storage."
+      actions={
+        hasUnsavedChanges ? (
+          <Button
+            size="sm"
+            variant="primary"
+            leftIcon={UploadCloud}
+            onClick={() => {
+              const res = publishDraft('Published from Overview');
+              showToast({
+                title: res.ok ? 'Changes published' : 'Publish failed',
+                description: res.ok
+                  ? 'Live site updated and snapshot saved.'
+                  : (res.error ?? 'Could not save published content.'),
+                variant: res.ok ? 'success' : 'error',
+              });
+            }}
+          >
+            Publish changes
+          </Button>
+        ) : undefined
+      }
     >
       {sampleTestimonials.length > 0 ? (
         <div className={styles.alertBox} role="status">

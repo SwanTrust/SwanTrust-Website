@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { Expand, Info } from 'lucide-react';
+import { useEditorialMotion } from '@/lib/motion';
 import {
   Button,
   Carousel,
@@ -42,6 +44,7 @@ export function StyleguideMediaAndMotion() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const { showToast } = useToast();
+  const { interactiveProps } = useEditorialMotion();
 
   return (
     <>
@@ -111,7 +114,26 @@ export function StyleguideMediaAndMotion() {
                     Staggered Item 2
                   </Text>
                 </RevealItem>
+                <motion.div className={styles.interactiveDemo} tabIndex={0} {...interactiveProps}>
+                  <Text size="xs" weight="semibold" tone="navy" measure={false}>
+                    Shared Hover / Press Preset
+                  </Text>
+                </motion.div>
               </RevealGroup>
+            </div>
+            <div className={styles.gridThree}>
+              <div className={styles.card}>
+                <Skeleton variant="block" height="96px" />
+                <Text size="xs" tone="muted" measure={false}>
+                  Block Skeleton (image placeholder state)
+                </Text>
+              </div>
+              <div className={styles.card}>
+                <Skeleton variant="circle" />
+                <Text size="xs" tone="muted" measure={false}>
+                  Circle Skeleton (avatar loading state)
+                </Text>
+              </div>
             </div>
           </div>
         </Container>

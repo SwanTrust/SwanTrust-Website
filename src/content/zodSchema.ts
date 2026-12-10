@@ -4,6 +4,7 @@ import type { SectionId, SiteContent } from './schema';
 
 export const sectionIdSchema = z.enum([
   'hero',
+  'moments',
   'stats',
   'about',
   'founders',
@@ -63,6 +64,11 @@ const themeSettingsSchema = z.object({
   mist: hexColorSchema,
   paper: hexColorSchema,
   line: hexColorSchema,
+  midnight: hexColorSchema.optional(),
+  darkGold: hexColorSchema.optional(),
+  ctaText: hexColorSchema.optional(),
+  ctaHoverBg: hexColorSchema.optional(),
+  ctaHoverText: hexColorSchema.optional(),
   headingFont: z.enum(['fraunces', 'lora', 'serif']),
   bodyFont: z.enum(['public-sans', 'inter', 'system-sans']),
 });
@@ -198,6 +204,20 @@ const galleryItemSchema = z.object({
   image: imageAssetSchema,
 });
 
+const momentStripItemSchema = z.object({
+  id: z.string().min(1),
+  caption: z.string(),
+  image: imageAssetSchema,
+});
+
+const momentsSectionSchema = z.object({
+  heading: z.string(),
+  subtitle: z.string(),
+  speed: z.enum(['slow', 'normal', 'fast']).default('normal'),
+  direction: z.enum(['left', 'right']).default('left'),
+  items: z.array(momentStripItemSchema),
+});
+
 export const siteContentSchema = z.object({
   version: z.number(),
   updatedAt: z.string(),
@@ -207,6 +227,7 @@ export const siteContentSchema = z.object({
   sectionOrder: z.array(sectionIdSchema),
   sections: z.array(sectionConfigSchema),
   hero: heroContentSchema,
+  moments: momentsSectionSchema,
   statsSection: z.object({
     heading: z.string(),
     statementTitle: z.string(),
@@ -229,6 +250,8 @@ export const siteContentSchema = z.object({
     intro: z.string(),
     readStoryLabel: z.string(),
     tbaLabel: z.string(),
+    homeLimit: z.number().int().min(1).max(6).default(3),
+    viewAllLabel: z.string().default('View all camps'),
   }),
   camps: z.array(campRecordSchema),
   outreachSection: z.object({
@@ -311,7 +334,17 @@ function mergeRecord<T extends object>(defaults: T, incoming: unknown): T {
   return { ...defaults, ...(incoming as Partial<T>) };
 }
 
-function migrateLegacyCamps(rawCamps: unknown): unknown {
+const LEGACY_CAMP_IMAGE_MAP: Record<string, string> = {
+  '/images/camps/thadigadapa-2026-06.jpg': '/images/gallery/kodanda ramalayam.jpeg',
+  '/images/camps/manthena-2026-07.jpg': '/images/gallery/manthena village.jpeg',
+  '/images/camps/penamanuru-upcoming.jpg': '/images/gallery/zphs penamaluru.jpeg',
+};
+
+function fixPenamaluruSpelling(text: string): string {
+  return text.replace(/Penamanuru/g, 'Penamaluru').replace(/penamanuru/g, 'penamaluru');
+}
+
+function migrateLegacyCamps(rawCamps: unknown, migrateV8: boolean): unknown {
   if (!Array.isArray(rawCamps)) {
     return DEFAULT_SITE_CONTENT.camps;
   }
@@ -319,11 +352,55 @@ function migrateLegacyCamps(rawCamps: unknown): unknown {
     if (!isRecord(entry)) return entry;
     const withPublished =
       typeof entry.published === 'boolean' ? entry : { ...entry, published: true };
-    if (Array.isArray(withPublished.photos)) return withPublished;
-    if (isRecord(withPublished.image)) {
-      return { ...withPublished, photos: [withPublished.image] };
+    const rawPhotos = Array.isArray(withPublished.photos)
+      ? withPublished.photos
+      : isRecord(withPublished.image)
+        ? [withPublished.image]
+        : [];
+
+    if (!migrateV8) {
+      return { ...withPublished, photos: rawPhotos };
     }
-    return { ...withPublished, photos: [] };
+
+    const updatedPhotos = rawPhotos.map((photo: unknown): unknown => {
+      if (!isRecord(photo)) return photo;
+      const src =
+        typeof photo.src === 'string' ? (LEGACY_CAMP_IMAGE_MAP[photo.src] ?? photo.src) : '';
+      const alt = typeof photo.alt === 'string' ? fixPenamaluruSpelling(photo.alt) : photo.alt;
+      const caption =
+        typeof photo.caption === 'string' ? fixPenamaluruSpelling(photo.caption) : photo.caption;
+      return {
+        ...photo,
+        src,
+        alt:
+          alt === 'Upcoming medical camp location at ZPHS Penamaluru' &&
+          src === '/images/gallery/zphs penamaluru.jpeg'
+            ? 'Medical camp team at ZPHS Penamaluru'
+            : alt,
+        ...(caption !== undefined ? { caption } : {}),
+      };
+    });
+
+    return {
+      ...withPublished,
+      id:
+        typeof withPublished.id === 'string'
+          ? fixPenamaluruSpelling(withPublished.id)
+          : withPublished.id,
+      title:
+        typeof withPublished.title === 'string'
+          ? fixPenamaluruSpelling(withPublished.title)
+          : withPublished.title,
+      venue:
+        typeof withPublished.venue === 'string'
+          ? fixPenamaluruSpelling(withPublished.venue)
+          : withPublished.venue,
+      location:
+        typeof withPublished.location === 'string'
+          ? fixPenamaluruSpelling(withPublished.location)
+          : withPublished.location,
+      photos: updatedPhotos,
+    };
   });
 }
 
@@ -360,31 +437,102 @@ export function parseAndMigrateContent(raw: unknown): ContentParseResult {
 
   const versionNum = typeof raw.version === 'number' ? raw.version : 0;
   const needsMigration = versionNum < CONTENT_SCHEMA_VERSION;
+  const mergedSettings = mergeRecord(DEFAULT_SITE_CONTENT.settings, raw.settings);
+  if (versionNum < 6 && mergedSettings.whatsappNumber === '918309841129') {
+    mergedSettings.whatsappNumber = DEFAULT_SITE_CONTENT.settings.whatsappNumber;
+  }
+
+  let migratedOrder = migrateSectionOrder(raw.sectionOrder, raw.sections);
+  let migratedSections = Array.isArray(raw.sections)
+    ? (raw.sections as Array<Record<string, unknown>>)
+    : DEFAULT_SITE_CONTENT.sections;
+
+  if (versionNum < 7 && Array.isArray(raw.sectionOrder)) {
+    const hasMomentsInOrder = migratedOrder.includes('moments');
+    if (!hasMomentsInOrder) {
+      migratedOrder = migratedOrder.includes('stats')
+        ? migratedOrder.map((id) => (id === 'stats' ? 'moments' : id))
+        : [
+            migratedOrder[0] ?? 'hero',
+            'moments',
+            ...migratedOrder.slice(1).filter((id) => id !== 'moments'),
+          ];
+    }
+    if (Array.isArray(raw.sections)) {
+      const nextSections = (raw.sections as Array<Record<string, unknown>>).map((sec) =>
+        sec.id === 'stats' ? { ...sec, visible: false } : sec,
+      );
+      if (!nextSections.some((sec) => sec.id === 'moments')) {
+        nextSections.splice(1, 0, {
+          id: 'moments',
+          label: 'Moments of care',
+          visible: true,
+          order: 2,
+        });
+      }
+      migratedSections = nextSections;
+    }
+  }
+
+  const migrateV8 = versionNum < 8;
+  const migrateV9 = versionNum < 9;
+  const legacyGalleryImageMap: Record<string, string> = {
+    '/images/gallery/flood-relief-vijayawada-2024.jpg': '/images/gallery/flood relief.webp',
+    '/images/gallery/school-health-awareness.jpg': '/images/gallery/school hygine.webp',
+    '/images/gallery/summer-buttermilk-drive.jpg': '/images/gallery/hydration.webp',
+    '/images/gallery/winter-blanket-drive.jpg': '/images/gallery/winter (1).webp',
+  };
+  const migratedGallery =
+    migrateV9 && Array.isArray(raw.gallery)
+      ? raw.gallery.map((item: unknown): unknown => {
+          if (!isRecord(item) || !isRecord(item.image)) return item;
+          const src =
+            typeof item.image.src === 'string'
+              ? (legacyGalleryImageMap[item.image.src] ?? item.image.src)
+              : '';
+          return {
+            ...item,
+            image: { ...item.image, src },
+          };
+        })
+      : raw.gallery;
+  const migratedStats =
+    migrateV8 && Array.isArray(raw.stats)
+      ? raw.stats.map((item: unknown): unknown =>
+          isRecord(item) && typeof item.detail === 'string'
+            ? { ...item, detail: fixPenamaluruSpelling(item.detail) }
+            : item,
+        )
+      : raw.stats;
 
   const candidate: Record<string, unknown> = {
     ...DEFAULT_SITE_CONTENT,
     ...raw,
     version: CONTENT_SCHEMA_VERSION,
-    settings: mergeRecord(DEFAULT_SITE_CONTENT.settings, raw.settings),
+    settings: mergedSettings,
     theme: mergeRecord(DEFAULT_SITE_CONTENT.theme, raw.theme),
     hero: mergeRecord(DEFAULT_SITE_CONTENT.hero, raw.hero),
+    moments: mergeRecord(DEFAULT_SITE_CONTENT.moments, raw.moments),
     statsSection: mergeRecord(DEFAULT_SITE_CONTENT.statsSection, raw.statsSection),
+    ...(migratedStats !== undefined ? { stats: migratedStats } : {}),
     about: mergeRecord(DEFAULT_SITE_CONTENT.about, raw.about),
     foundersSection: mergeRecord(DEFAULT_SITE_CONTENT.foundersSection, raw.foundersSection),
     servicesSection: mergeRecord(DEFAULT_SITE_CONTENT.servicesSection, raw.servicesSection),
     campsSection: mergeRecord(DEFAULT_SITE_CONTENT.campsSection, raw.campsSection),
-    camps: migrateLegacyCamps(raw.camps),
+    camps: migrateLegacyCamps(raw.camps, migrateV8),
     outreachSection: mergeRecord(DEFAULT_SITE_CONTENT.outreachSection, raw.outreachSection),
     testimonialsSection: mergeRecord(
       DEFAULT_SITE_CONTENT.testimonialsSection,
       raw.testimonialsSection,
     ),
     gallerySection: mergeRecord(DEFAULT_SITE_CONTENT.gallerySection, raw.gallerySection),
+    ...(migratedGallery !== undefined ? { gallery: migratedGallery } : {}),
     getInvolved: mergeRecord(DEFAULT_SITE_CONTENT.getInvolved, raw.getInvolved),
     contact: mergeRecord(DEFAULT_SITE_CONTENT.contact, raw.contact),
     footer: mergeRecord(DEFAULT_SITE_CONTENT.footer, raw.footer),
     seo: mergeRecord(DEFAULT_SITE_CONTENT.seo, raw.seo),
-    sectionOrder: migrateSectionOrder(raw.sectionOrder, raw.sections),
+    sectionOrder: migratedOrder,
+    sections: migratedSections,
   };
 
   if (Array.isArray(raw.navigation)) {

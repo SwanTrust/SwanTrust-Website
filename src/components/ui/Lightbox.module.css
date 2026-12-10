@@ -13,13 +13,23 @@
 .stage {
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'prev image next';
   align-items: center;
   gap: var(--space-3);
 }
 
+.navPrev {
+  grid-area: prev;
+}
+
 .imageWrap {
+  grid-area: image;
   width: 100%;
+}
+
+.navNext {
+  grid-area: next;
 }
 
 .captionBar {
@@ -28,17 +38,16 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: var(--border-thin) solid var(--color-line);
+  padding-top: var(--space-3);
+  border-top: var(--border-thin) solid var(--color-line-subtle);
 }
 
 @media (max-width: 640px) {
   .stage {
-    grid-template-columns: 1fr;
-  }
-
-  .navControls {
-    display: flex;
+    grid-template-columns: repeat(2, auto);
+    grid-template-areas:
+      'image image'
+      'prev next';
     justify-content: space-between;
   }
 }

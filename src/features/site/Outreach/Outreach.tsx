@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
-import { Container, Heading, Reveal, Section, Text } from '@/components/ui';
+import { useMemo, type CSSProperties } from 'react';
+import { Container, Heading, Reveal, Section, Tag, Text } from '@/components/ui';
 import type { OutreachPartner, OutreachSectionContent } from '@/content/schema';
 import { cn } from '@/lib/cn';
+import { OUTREACH_LOOP_SECONDS, useEditorialMotion } from '@/lib/motion';
 import styles from './Outreach.module.css';
 
 export interface OutreachProps {
@@ -9,40 +10,59 @@ export interface OutreachProps {
   partners: OutreachPartner[];
 }
 
-function PartnerTierList({ items }: { items: OutreachPartner[] }) {
+function PartnerCard({
+  partner,
+  tierLabel,
+  hiddenFromAssistiveTech = false,
+}: {
+  partner: OutreachPartner;
+  tierLabel: string;
+  hiddenFromAssistiveTech?: boolean;
+}) {
   return (
-    <ul className={styles.partnerList}>
-      {items.map((partner) => (
-        <li key={partner.id} className={styles.partnerItem}>
-          <div className={styles.partnerTop}>
-            <Heading as="h4" size="lg" tone="navy">
-              {partner.name}
-            </Heading>
-            <span className={styles.partnerLocation}>{partner.location}</span>
-          </div>
-          <Text size="sm" tone="muted" measure={false}>
-            {partner.focus}
-          </Text>
-        </li>
-      ))}
-    </ul>
+    <article
+      className={styles.partnerCard}
+      tabIndex={hiddenFromAssistiveTech ? undefined : 0}
+      aria-hidden={hiddenFromAssistiveTech || undefined}
+    >
+      <div className={styles.partnerCardHeader}>
+        <Tag
+          tone={partner.category === 'association' ? 'sky' : 'navy'}
+          size="sm"
+          className={styles.tierTag}
+        >
+          {tierLabel}
+        </Tag>
+        <span className={styles.partnerLocation}>{partner.location}</span>
+      </div>
+      <Heading as="h3" size="lg" tone="navy">
+        {partner.name}
+      </Heading>
+      <Text size="sm" tone="muted" measure={false}>
+        {partner.focus}
+      </Text>
+    </article>
   );
 }
 
 export function Outreach({ sectionContent, partners }: OutreachProps) {
-  const institutions = useMemo(
-    () => partners.filter((item) => item.category === 'school' || item.category === 'college'),
-    [partners],
-  );
-  const associations = useMemo(
-    () => partners.filter((item) => item.category === 'association'),
-    [partners],
-  );
+  const { prefersReducedMotion } = useEditorialMotion();
+
+  const orderedPartners = useMemo(() => {
+    const schools = partners.filter((item) => item.category !== 'association');
+    const groups = partners.filter((item) => item.category === 'association');
+    return [...schools, ...groups];
+  }, [partners]);
+
+  const getTierLabel = (partner: OutreachPartner) =>
+    partner.category === 'association'
+      ? sectionContent.associationsHeading
+      : sectionContent.institutionsHeading;
 
   return (
     <Section
       id="outreach"
-      surface="surface"
+      surface="mist"
       rhythm="spacious"
       borderBottom
       ariaLabelledBy="outreach-heading"
@@ -56,46 +76,40 @@ export function Outreach({ sectionContent, partners }: OutreachProps) {
             {sectionContent.intro}
           </Text>
         </Reveal>
+      </Container>
 
-        {institutions.length === 0 && associations.length === 0 ? (
+      {orderedPartners.length === 0 ? (
+        <Container>
           <Text size="sm" tone="muted">
             Outreach partner listings will appear here soon.
           </Text>
-        ) : (
-          <div className={styles.tiers}>
-            {institutions.length > 0 ? (
-              <Reveal>
-                <div className={styles.tier}>
-                  <div className={styles.tierHeading}>
-                    <span className={styles.tierAccent} aria-hidden="true" />
-                    <Heading as="h3" size="xl" tone="default" id="outreach-institutions">
-                      {sectionContent.institutionsHeading}
-                    </Heading>
-                  </div>
-                  <PartnerTierList items={institutions} />
-                </div>
-              </Reveal>
-            ) : null}
-
-            {associations.length > 0 ? (
-              <Reveal delay={0.08}>
-                <div className={styles.tier}>
-                  <div className={styles.tierHeading}>
-                    <span
-                      className={cn(styles.tierAccent, styles.tierAccentLeaf)}
-                      aria-hidden="true"
-                    />
-                    <Heading as="h3" size="xl" tone="default" id="outreach-associations">
-                      {sectionContent.associationsHeading}
-                    </Heading>
-                  </div>
-                  <PartnerTierList items={associations} />
-                </div>
-              </Reveal>
+        </Container>
+      ) : (
+        <div className={styles.marqueeViewport} aria-label={sectionContent.heading}>
+          <div
+            className={cn(styles.marqueeTrack, prefersReducedMotion && styles.marqueeStatic)}
+            style={{ '--marquee-duration': `${String(OUTREACH_LOOP_SECONDS)}s` } as CSSProperties}
+          >
+            <div className={styles.marqueeGroup}>
+              {orderedPartners.map((partner) => (
+                <PartnerCard key={partner.id} partner={partner} tierLabel={getTierLabel(partner)} />
+              ))}
+            </div>
+            {!prefersReducedMotion ? (
+              <div className={cn(styles.marqueeGroup, styles.marqueeDuplicate)} aria-hidden="true">
+                {orderedPartners.map((partner) => (
+                  <PartnerCard
+                    key={`dup-${partner.id}`}
+                    partner={partner}
+                    tierLabel={getTierLabel(partner)}
+                    hiddenFromAssistiveTech
+                  />
+                ))}
+              </div>
             ) : null}
           </div>
-        )}
-      </Container>
+        </div>
+      )}
     </Section>
   );
 }

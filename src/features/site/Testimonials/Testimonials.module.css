@@ -10,9 +10,12 @@
 
 .quotePanel {
   margin: var(--space-0);
-  padding-block: var(--space-8);
-  border-top: var(--border-thin) solid var(--color-line);
-  border-bottom: var(--border-thin) solid var(--color-line);
+  padding: var(--space-8);
+  background-color: var(--color-mist);
+  border: var(--border-thin) solid var(--color-line);
+  border-top: var(--border-thick) solid var(--color-navy);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   display: grid;
   gap: var(--space-6);
 }
@@ -21,22 +24,28 @@
   margin: var(--space-0);
   font-family: var(--font-display);
   font-optical-sizing: auto;
-  font-size: var(--text-2xl);
+  font-size: clamp(1.25rem, 1.05rem + 0.85vw, 1.85rem);
   font-weight: 500;
   line-height: var(--leading-snug);
-  color: var(--color-navy);
-  max-width: 44ch;
+  color: var(--color-midnight);
+  max-width: 46ch;
 }
 
 .quoteMark {
-  color: var(--color-leaf);
+  color: var(--color-dark-gold);
 }
 
 .attribution {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-3);
+}
+
+.attrRule {
+  width: var(--space-4);
+  height: var(--border-thin);
+  background-color: var(--color-line-strong);
 }
 
 .context {

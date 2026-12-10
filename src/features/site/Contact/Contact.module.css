@@ -26,7 +26,9 @@
 
 .detailIcon {
   color: var(--color-navy);
-  margin-top: 2px;
+  height: 1.45em;
+  display: inline-flex;
+  align-items: center;
 }
 
 .detailBody {
@@ -39,17 +41,37 @@
   align-items: center;
   gap: var(--space-1);
   font-weight: 500;
-  color: var(--color-sky-ink);
+  color: var(--color-navy);
   justify-self: start;
 }
 
+.inlineLink:hover {
+  color: var(--color-dark-gold);
+}
+
 .formPanel {
-  background-color: var(--color-surface);
+  background-color: var(--color-paper);
   border: var(--border-thin) solid var(--color-line);
+  border-top: var(--border-thick) solid var(--color-midnight);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   padding: var(--space-8);
   display: grid;
   gap: var(--space-5);
+}
+
+.prefillNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: var(--border-thin) solid var(--color-info-border);
+  background-color: var(--color-info-bg);
+  color: var(--color-navy);
+  font-size: var(--text-xs);
 }
 
 .form {

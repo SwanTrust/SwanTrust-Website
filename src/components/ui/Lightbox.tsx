@@ -11,6 +11,7 @@ import styles from './Lightbox.module.css';
 export interface LightboxItem {
   id: string;
   src: string;
+  fallbackSrc?: string;
   alt: string;
   title?: string;
   caption?: string;
@@ -97,14 +98,20 @@ export function Lightbox({ open, onClose, items, activeIndex, onIndexChange }: L
 
         <div className={styles.stage}>
           {count > 1 ? (
-            <IconButton icon={ChevronLeft} aria-label="Previous image" onClick={goPrev} />
+            <IconButton
+              icon={ChevronLeft}
+              aria-label="Previous image"
+              className={styles.navPrev}
+              onClick={goPrev}
+            />
           ) : (
-            <span />
+            <span className={styles.navPrev} />
           )}
 
           <div className={styles.imageWrap}>
             <SmartImage
               src={current.src}
+              fallbackSrc={current.fallbackSrc}
               alt={current.alt}
               aspectRatio="16 / 10"
               objectFit="contain"
@@ -113,9 +120,14 @@ export function Lightbox({ open, onClose, items, activeIndex, onIndexChange }: L
           </div>
 
           {count > 1 ? (
-            <IconButton icon={ChevronRight} aria-label="Next image" onClick={goNext} />
+            <IconButton
+              icon={ChevronRight}
+              aria-label="Next image"
+              className={styles.navNext}
+              onClick={goNext}
+            />
           ) : (
-            <span />
+            <span className={styles.navNext} />
           )}
         </div>
 

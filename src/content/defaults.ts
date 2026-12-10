@@ -1,6 +1,6 @@
 import type { SiteContent } from './schema';
 
-export const CONTENT_SCHEMA_VERSION = 5;
+export const CONTENT_SCHEMA_VERSION = 9;
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   version: CONTENT_SCHEMA_VERSION,
@@ -11,7 +11,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     registrationNumber: '123/2026',
     tagline: 'Serving Humanity, Promoting Health, Creating Awareness.',
     phone: '7995979999',
-    whatsappNumber: '918309841129',
+    whatsappNumber: '917995979999',
     whatsappDefaultMessage:
       'Hello SWAN Trust, I would like to connect regarding your community health programmes.',
     email: '',
@@ -33,15 +33,20 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     },
   },
   theme: {
-    ink: '#10233F',
+    ink: '#3A4258',
     navy: '#0B2D6B',
-    leaf: '#4A8F2A',
-    sky: '#2F80C4',
-    mist: '#EEF4F8',
-    paper: '#FBFCFD',
-    line: '#D8E2EA',
+    midnight: '#081A3D',
+    leaf: '#E0B341',
+    darkGold: '#8A6A12',
+    sky: '#081A3D',
+    ctaText: '#F7F3EA',
+    ctaHoverBg: '#E0B341',
+    ctaHoverText: '#081A3D',
+    mist: '#EFE5CF',
+    paper: '#F7F3EA',
+    line: '#D8CEB8',
     headingFont: 'fraunces',
-    bodyFont: 'public-sans',
+    bodyFont: 'inter',
   },
   navigation: [
     { id: 'nav-about', label: 'About', targetSectionId: 'about', visible: true, order: 1 },
@@ -52,7 +57,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   ],
   sectionOrder: [
     'hero',
-    'stats',
+    'moments',
     'about',
     'founders',
     'services',
@@ -65,7 +70,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   ],
   sections: [
     { id: 'hero', label: 'Hero', visible: true, order: 1 },
-    { id: 'stats', label: 'Impact Summary', visible: true, order: 2 },
+    { id: 'moments', label: 'Moments of care', visible: true, order: 2 },
     { id: 'about', label: 'About, Mission and Vision', visible: true, order: 3 },
     { id: 'founders', label: 'Founders and Trustees', visible: true, order: 4 },
     { id: 'services', label: 'Core Services', visible: true, order: 5 },
@@ -75,6 +80,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     { id: 'gallery', label: 'Field Gallery', visible: true, order: 9 },
     { id: 'getInvolved', label: 'Get Involved', visible: true, order: 10 },
     { id: 'contact', label: 'Contact', visible: true, order: 11 },
+    { id: 'stats', label: 'Impact Summary', visible: false, order: 12 },
   ],
   hero: {
     headline: 'SWAN Public Health Awareness and Research Trust',
@@ -92,6 +98,62 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       caption: 'Community healthcare outreach in Krishna district',
     },
   },
+  moments: {
+    heading: 'Moments of care',
+    subtitle: 'Scenes from our medical camps, school outreach, and seasonal community drives.',
+    speed: 'normal',
+    direction: 'left',
+    items: [
+      {
+        id: 'moment-1',
+        caption: 'Free health check-ups in rural villages',
+        image: {
+          src: '/images/gallery/scroll-1.webp',
+          alt: 'Free health check-ups in rural villages',
+        },
+      },
+      {
+        id: 'moment-2',
+        caption: 'Health and hygiene awareness in schools',
+        image: {
+          src: '/images/gallery/scroll-2.webp',
+          alt: 'Health and hygiene awareness in schools',
+        },
+      },
+      {
+        id: 'moment-3',
+        caption: 'Free medicines for those who need them',
+        image: {
+          src: '/images/gallery/scroll-3.webp',
+          alt: 'Free medicines for those who need them',
+        },
+      },
+      {
+        id: 'moment-4',
+        caption: 'Buttermilk and water through the summer',
+        image: {
+          src: '/images/gallery/scroll-4.webp',
+          alt: 'Buttermilk and water through the summer',
+        },
+      },
+      {
+        id: 'moment-5',
+        caption: 'Blankets and warmth through the winter',
+        image: {
+          src: '/images/gallery/scroll-5.webp',
+          alt: 'Blankets and warmth through the winter',
+        },
+      },
+      {
+        id: 'moment-6',
+        caption: 'Food and medicines in times of crisis',
+        image: {
+          src: '/images/gallery/scroll-6.webp',
+          alt: 'Food and medicines in times of crisis',
+        },
+      },
+    ],
+  },
   statsSection: {
     heading: 'Community reach to date',
     statementTitle: 'Continuous relief beyond camp days',
@@ -104,7 +166,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       value: '3',
       numericValue: 3,
       label: 'Medical camps',
-      detail: 'Thadigadapa and Manthena completed; Penamanuru scheduled next.',
+      detail: 'Thadigadapa and Manthena completed; Penamaluru scheduled next.',
     },
     {
       id: 'stat-beneficiaries',
@@ -268,6 +330,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       'Neighbourhood and village camps led by physicians and volunteers, offering consultations, screening diagnostics, and free prescribed medicines.',
     readStoryLabel: 'Read the full story',
     tbaLabel: 'To be announced',
+    homeLimit: 3,
+    viewAllLabel: 'View all camps',
   },
   camps: [
     {
@@ -295,7 +359,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       published: true,
       photos: [
         {
-          src: '/images/camps/thadigadapa-2026-06.jpg',
+          src: '/images/gallery/kodanda ramalayam.jpeg',
           alt: 'Medical camp at Kodhanda Ramalayam in Thadigadapa on 21 June 2026',
           caption: 'Thadigadapa camp, 21 June 2026',
         },
@@ -327,17 +391,17 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       published: true,
       photos: [
         {
-          src: '/images/camps/manthena-2026-07.jpg',
+          src: '/images/gallery/manthena village.jpeg',
           alt: 'Health screening at Zilla Parishad Primary School in Manthena on 5 July 2026',
           caption: 'Manthena camp, 5 July 2026',
         },
       ],
     },
     {
-      id: 'camp-penamanuru',
-      title: 'ZPHS Penamanuru Medical Camp',
-      venue: 'ZPHS Penamanuru',
-      location: 'Penamanuru',
+      id: 'camp-penamaluru',
+      title: 'ZPHS Penamaluru Medical Camp',
+      venue: 'ZPHS Penamaluru',
+      location: 'Penamaluru',
       dateDisplay: 'To be announced',
       isoDate: null,
       timeWindow: '9:00 AM to 4:00 PM',
@@ -350,9 +414,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       published: true,
       photos: [
         {
-          src: '/images/camps/penamanuru-upcoming.jpg',
-          alt: 'Upcoming medical camp location at ZPHS Penamanuru',
-          caption: 'ZPHS Penamanuru planned camp',
+          src: '/images/gallery/zphs penamaluru.jpeg',
+          alt: 'Medical camp team at ZPHS Penamaluru',
+          caption: 'ZPHS Penamaluru planned camp',
         },
       ],
     },
@@ -466,7 +530,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       category: 'relief',
       dateLabel: '2024',
       image: {
-        src: '/images/gallery/flood-relief-vijayawada-2024.jpg',
+        src: '/images/gallery/flood relief.webp',
         alt: 'SWAN Trust volunteers distributing food and medicines during the 2024 Vijayawada floods',
       },
     },
@@ -477,7 +541,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       category: 'awareness',
       dateLabel: '2026',
       image: {
-        src: '/images/gallery/school-health-awareness.jpg',
+        src: '/images/gallery/school hygine.webp',
         alt: 'Students attending a preventive health and hygiene session led by SWAN Trust',
       },
     },
@@ -488,7 +552,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       category: 'seasonal',
       dateLabel: 'Summer',
       image: {
-        src: '/images/gallery/summer-buttermilk-drive.jpg',
+        src: '/images/gallery/hydration.webp',
         alt: 'Distribution of buttermilk and clean drinking water in summer heat',
       },
     },
@@ -499,7 +563,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       category: 'seasonal',
       dateLabel: 'Winter',
       image: {
-        src: '/images/gallery/winter-blanket-drive.jpg',
+        src: '/images/gallery/winter (1).webp',
         alt: 'Warm blankets and sweaters distributed to people along the roadside in winter',
       },
     },

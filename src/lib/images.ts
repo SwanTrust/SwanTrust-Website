@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getStoredImage } from './imageDb';
+import { getStoredImage, type ImageVariantSize } from './imageDb';
 
 export const IDB_IMAGE_PREFIX = 'idb:';
 
@@ -37,9 +37,10 @@ export interface ResolvedImageState {
 
 /**
  * Resolves static /images paths immediately and loads "idb:" keys from IndexedDB
- * into object URLs, revoking object URLs cleanly on unmount or key change.
+ * into object URLs, selecting thumbnail (falling back to full for legacy assets) or full blobs,
+ * and revoking object URLs cleanly on unmount or key change.
  */
-export function useImageSrc(src: string): ResolvedImageState {
+export function useImageSrc(src: string, size: ImageVariantSize = 'full'): ResolvedImageState {
   const trimmed = src.trim();
   const [resolvedSrc, setResolvedSrc] = useState<string>(() => resolveImageSrc(trimmed));
   const [isResolving, setIsResolving] = useState<boolean>(() => isIdbImageKey(trimmed));
@@ -60,7 +61,8 @@ export function useImageSrc(src: string): ResolvedImageState {
       .then((record) => {
         if (cancelled) return;
         if (record) {
-          objectUrl = URL.createObjectURL(record.blob);
+          const chosenBlob = size === 'thumb' ? (record.thumbBlob ?? record.blob) : record.blob;
+          objectUrl = URL.createObjectURL(chosenBlob);
           setResolvedSrc(objectUrl);
         } else {
           setResolvedSrc('');
@@ -80,7 +82,7 @@ export function useImageSrc(src: string): ResolvedImageState {
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [trimmed]);
+  }, [size, trimmed]);
 
   return { resolvedSrc, isResolving };
 }

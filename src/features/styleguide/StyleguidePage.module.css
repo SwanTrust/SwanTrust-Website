@@ -72,3 +72,98 @@
   font-weight: 600;
   color: var(--color-navy);
 }
+
+.swatchGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.swatchCard {
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--color-paper);
+}
+
+.swatchFill {
+  height: var(--space-10);
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.swatchMeta {
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.codeToken {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--text-xs);
+  color: var(--color-navy);
+}
+
+.spaceList {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.spaceRow {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.spaceBarTrack {
+  background-color: var(--color-mist);
+  border-radius: var(--radius-sm);
+  height: var(--space-2);
+  overflow: hidden;
+}
+
+.spaceBarFill {
+  height: 100%;
+  background-color: var(--color-sky);
+  border-radius: var(--radius-sm);
+}
+
+.radiusDemoSm,
+.radiusDemoMd {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-thin) solid var(--color-line-strong);
+  background-color: var(--color-paper);
+}
+
+.radiusDemoSm {
+  border-radius: var(--radius-sm);
+}
+
+.radiusDemoMd {
+  border-radius: var(--radius-md);
+}
+
+.elevationList {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.elevationTile {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-thin) solid var(--color-line-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.interactiveDemo {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper);
+  cursor: pointer;
+}

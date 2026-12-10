@@ -5,6 +5,7 @@ import { parseAndMigrateContent } from '@/content/zodSchema';
 import {
   exportAllStoredImages,
   importEmbeddedImages,
+  toImageErrorMessage,
   type EmbeddedImagePayload,
 } from '@/lib/imageDb';
 import {
@@ -63,7 +64,14 @@ interface ContentStoreState {
   applyImport: (bundle: {
     content: SiteContent;
     embeddedImages?: Record<string, EmbeddedImagePayload>;
-  }) => Promise<{ ok: true; importedImages: number } | { ok: false; error: string }>;
+  }) => Promise<
+    | {
+        ok: true;
+        importedImages: number;
+        skippedImages: Array<{ name: string; reason: string }>;
+      }
+    | { ok: false; error: string }
+  >;
 }
 
 function areEqualContent(a: SiteContent, b: SiteContent): boolean {
@@ -244,8 +252,11 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
   applyImport: async (bundle) => {
     try {
       let importedImages = 0;
+      let skippedImages: Array<{ name: string; reason: string }> = [];
       if (bundle.embeddedImages) {
-        importedImages = await importEmbeddedImages(bundle.embeddedImages);
+        const imageOutcome = await importEmbeddedImages(bundle.embeddedImages);
+        importedImages = imageOutcome.importedCount;
+        skippedImages = imageOutcome.skipped;
       }
       const nextContent: SiteContent = {
         ...bundle.content,
@@ -261,9 +272,9 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
         hasUnsavedChanges: !areEqualContent(nextContent, get().published),
         storageError: null,
       });
-      return { ok: true, importedImages };
-    } catch {
-      return { ok: false, error: 'Failed while importing embedded images into browser storage.' };
+      return { ok: true, importedImages, skippedImages };
+    } catch (error) {
+      return { ok: false, error: toImageErrorMessage(error) };
     }
   },
 }));

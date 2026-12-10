@@ -1,8 +1,15 @@
-import { motion } from 'framer-motion';
+import { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Button, Container, Heading, Icon, SmartImage, Tag, Text } from '@/components/ui';
 import type { HeroContent, SectionId, SiteSettings } from '@/content/schema';
-import { useEditorialMotion } from '@/lib/motion';
+import {
+  EDITORIAL_EASE,
+  MOTION_DISTANCE,
+  MOTION_DURATION,
+  MOTION_STAGGER,
+  useEditorialMotion,
+} from '@/lib/motion';
 import { scrollToSection } from '@/lib/scroll';
 import { formatPhoneDisplay } from '@/lib/whatsapp';
 import { SwanWingMotif } from './SwanWingMotif';
@@ -15,12 +22,26 @@ export interface HeroProps {
 }
 
 export function Hero({ hero, settings, nextSectionId }: HeroProps) {
+  const heroRef = useRef<HTMLElement>(null);
   const { prefersReducedMotion, revealVariants, staggerVariants } = useEditorialMotion();
-  const containerVariants = staggerVariants(0.09);
+  const containerVariants = staggerVariants(MOTION_STAGGER.heroWords);
   const itemVariants = revealVariants('up', 0);
 
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const parallaxY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [0, prefersReducedMotion ? 0 : MOTION_DISTANCE.heroParallax],
+  );
+
+  const headlineWords = hero.headline.trim().split(/\s+/).filter(Boolean);
+  const underlineDelay = headlineWords.length * MOTION_STAGGER.heroWords + 0.14;
+
   return (
-    <section id="hero" aria-label={settings.trustName} className={styles.hero}>
+    <section ref={heroRef} id="hero" aria-label={settings.trustName} className={styles.hero}>
       <SwanWingMotif className={styles.motif} />
 
       <Container>
@@ -40,11 +61,65 @@ export function Hero({ hero, settings, nextSectionId }: HeroProps) {
               </span>
             </motion.div>
 
-            <motion.div variants={itemVariants}>
-              <Heading as="h1" size="display" tone="navy">
-                {hero.headline}
+            <div className={styles.headlineBlock}>
+              <Heading as="h1" size="display" tone="navy" className={styles.headline}>
+                <span className="sr-only">{hero.headline}</span>
+                <span aria-hidden="true" className={styles.wordWrap}>
+                  {headlineWords.map((word, idx) => (
+                    <span key={`${word}-${String(idx)}`} className={styles.wordMask}>
+                      <motion.span
+                        className={styles.wordInner}
+                        initial={
+                          prefersReducedMotion ? { y: '0%', opacity: 0 } : { y: '105%', opacity: 0 }
+                        }
+                        animate={{ y: '0%', opacity: 1 }}
+                        transition={{
+                          duration: prefersReducedMotion
+                            ? MOTION_DURATION.reducedFade
+                            : MOTION_DURATION.word,
+                          delay: prefersReducedMotion ? 0 : idx * MOTION_STAGGER.heroWords,
+                          ease: EDITORIAL_EASE,
+                        }}
+                      >
+                        {word}
+                      </motion.span>
+                    </span>
+                  ))}
+                </span>
               </Heading>
-            </motion.div>
+
+              <motion.div
+                aria-hidden="true"
+                className={styles.headlineUnderlineWrap}
+                initial={
+                  prefersReducedMotion
+                    ? { clipPath: 'inset(0 0% 0 0)', opacity: 0 }
+                    : { clipPath: 'inset(0 100% 0 0)', opacity: 0.9 }
+                }
+                animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
+                transition={{
+                  duration: prefersReducedMotion
+                    ? MOTION_DURATION.reducedFade
+                    : MOTION_DURATION.long,
+                  delay: prefersReducedMotion ? 0 : underlineDelay,
+                  ease: EDITORIAL_EASE,
+                }}
+              >
+                <svg
+                  viewBox="0 0 280 14"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  className={styles.headlineUnderlineSvg}
+                >
+                  <path
+                    d="M3 10.5C72 3.2 184 2.4 277 8.5"
+                    stroke="var(--color-dark-gold)"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </motion.div>
+            </div>
 
             <motion.p variants={itemVariants} className={styles.tagline}>
               {settings.tagline}
@@ -75,8 +150,18 @@ export function Hero({ hero, settings, nextSectionId }: HeroProps) {
             </motion.div>
           </div>
 
-          <motion.div variants={itemVariants} className={styles.brandColumn}>
-            <div className={styles.emblemPlate}>
+          <motion.div
+            variants={itemVariants}
+            style={{ y: parallaxY }}
+            className={styles.brandColumn}
+          >
+            <aside aria-label="Trust identity seal" className={styles.crestMonument}>
+              <div className={styles.crestTopBar} aria-hidden="true">
+                <span className={styles.crestRuleNavy} />
+                <span className={styles.crestRuleSky} />
+                <span className={styles.crestRuleLeaf} />
+              </div>
+
               <div className={styles.emblemMedia}>
                 <SmartImage
                   src={settings.logoImage.src}
@@ -87,18 +172,28 @@ export function Hero({ hero, settings, nextSectionId }: HeroProps) {
                   className={styles.emblemFrame}
                 />
               </div>
-              <div className={styles.emblemFooter}>
-                <Text size="sm" weight="semibold" tone="navy" measure={false}>
-                  {settings.shortName}
-                </Text>
-                <Text size="xs" tone="muted" measure={false}>
-                  {settings.address.line1}, {settings.address.city}, {settings.address.state}
-                </Text>
-                <Text size="xs" tone="muted" measure={false}>
-                  Trust Phone: {formatPhoneDisplay(settings.phone)}
-                </Text>
-              </div>
-            </div>
+
+              <dl className={styles.crestLedger}>
+                <div className={styles.crestRow}>
+                  <dt className={styles.crestLabel}>Trust</dt>
+                  <dd className={styles.crestValue}>{settings.shortName}</dd>
+                </div>
+                <div className={styles.crestRow}>
+                  <dt className={styles.crestLabel}>Reg. No.</dt>
+                  <dd className={styles.crestValue}>{settings.registrationNumber}</dd>
+                </div>
+                <div className={styles.crestRow}>
+                  <dt className={styles.crestLabel}>Location</dt>
+                  <dd className={styles.crestValue}>
+                    {settings.address.line1}, {settings.address.city}
+                  </dd>
+                </div>
+                <div className={styles.crestRow}>
+                  <dt className={styles.crestLabel}>Phone</dt>
+                  <dd className={styles.crestValue}>{formatPhoneDisplay(settings.phone)}</dd>
+                </div>
+              </dl>
+            </aside>
           </motion.div>
         </motion.div>
 

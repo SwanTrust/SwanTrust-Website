@@ -94,7 +94,7 @@ export function MobileNavDrawer({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{
-            duration: prefersReducedMotion ? MOTION_DURATION.instant : MOTION_DURATION.fast,
+            duration: prefersReducedMotion ? MOTION_DURATION.reducedFade : MOTION_DURATION.fast,
           }}
           onClick={(event) => {
             if (event.target === event.currentTarget) onClose();
@@ -107,11 +107,11 @@ export function MobileNavDrawer({
             aria-modal="true"
             tabIndex={-1}
             className={styles.drawerPanel}
-            initial={prefersReducedMotion ? { x: 0 } : { x: '100%' }}
-            animate={{ x: 0 }}
-            exit={prefersReducedMotion ? { x: 0 } : { x: '100%' }}
+            initial={prefersReducedMotion ? { x: 0, opacity: 0 } : { x: '100%' }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={prefersReducedMotion ? { x: 0, opacity: 0 } : { x: '100%' }}
             transition={{
-              duration: prefersReducedMotion ? MOTION_DURATION.instant : MOTION_DURATION.base,
+              duration: prefersReducedMotion ? MOTION_DURATION.reducedFade : MOTION_DURATION.base,
               ease: EDITORIAL_EASE,
             }}
           >

@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, Info, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button, Field, Heading, Icon, Tag, Text, TextInput } from '@/components/ui';
+import { Button, Field, Heading, Icon, SmartImage, Tag, Text, TextInput } from '@/components/ui';
+import type { ImageAsset } from '@/content/schema';
 import styles from '../AdminShell.module.css';
 import { getLockoutStatus, verifyAdminPasscode } from './adminAuth';
 
 interface AdminPasscodeGateProps {
   trustName: string;
+  logoImage: ImageAsset;
   onAuthenticated: () => void;
 }
 
@@ -17,7 +19,11 @@ function formatRemaining(ms: number): string {
   return `${String(mins)}m ${String(secs).padStart(2, '0')}s`;
 }
 
-export function AdminPasscodeGate({ trustName, onAuthenticated }: AdminPasscodeGateProps) {
+export function AdminPasscodeGate({
+  trustName,
+  logoImage,
+  onAuthenticated,
+}: AdminPasscodeGateProps) {
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
@@ -60,9 +66,22 @@ export function AdminPasscodeGate({ trustName, onAuthenticated }: AdminPasscodeG
     <div className={styles.gateShell}>
       <div className={styles.gateCard}>
         <div className={styles.gateHeader}>
-          <Tag tone="navy" icon={Lock}>
-            Admin Console
-          </Tag>
+          <div className={styles.gateBrandRow}>
+            <div className={styles.gateLogoBox}>
+              <SmartImage
+                src={logoImage.src}
+                alt={logoImage.alt}
+                size="thumb"
+                aspectRatio="1 / 1"
+                objectFit="contain"
+                loading="eager"
+                className={styles.gateLogoFrame}
+              />
+            </div>
+            <Tag tone="navy" icon={Lock}>
+              Admin Console
+            </Tag>
+          </div>
           <Heading as="h1" size="2xl" tone="navy">
             {trustName}
           </Heading>

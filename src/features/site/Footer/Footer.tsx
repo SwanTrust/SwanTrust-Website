@@ -4,12 +4,7 @@ import { Container, Heading, SmartImage, Text } from '@/components/ui';
 import type { FooterContent, NavItem, SectionConfig, SiteSettings } from '@/content/schema';
 import { useEditorialMotion } from '@/lib/motion';
 import { scrollToSection } from '@/lib/scroll';
-import {
-  buildTelUrl,
-  buildWhatsAppUrl,
-  formatPhoneDisplay,
-  hasValidWhatsAppRecipient,
-} from '@/lib/whatsapp';
+import { buildTelUrl, formatPhoneDisplay } from '@/lib/whatsapp';
 import styles from './Footer.module.css';
 
 export interface FooterProps {
@@ -40,36 +35,37 @@ export function Footer({
   const fullAddress = `${settings.address.line1}, ${settings.address.city} - ${settings.address.postalCode}, ${settings.address.state}, ${settings.address.country}`;
 
   return (
-    <FooterTag className={styles.footer}>
+    <FooterTag data-surface="midnight" className={styles.footer}>
       <Container>
         <div className={styles.topGrid}>
           <div className={styles.brandCol}>
             <div className={styles.brandHeader}>
-              <div className={styles.logoBox}>
+              <div className={styles.logoCircle}>
                 <SmartImage
                   src={settings.logoImage.src}
                   alt={settings.logoImage.alt}
+                  size="thumb"
                   aspectRatio="1 / 1"
                   objectFit="contain"
                   className={styles.logoFrame}
                 />
               </div>
               <div className={styles.brandTitle}>
-                <Heading as="h2" size="lg" tone="navy">
+                <Heading as="h2" size="lg" tone="inverse">
                   {settings.trustName}
                 </Heading>
-                <Text size="xs" tone="muted" measure={false}>
+                <Text size="xs" tone="inverse" measure={false} className={styles.mutedOnBrand}>
                   {footer.registrationLine}
                 </Text>
               </div>
             </div>
-            <Text size="sm" tone="muted">
+            <Text size="sm" tone="inverse" className={styles.mutedOnBrand}>
               {footer.summary}
             </Text>
           </div>
 
           <nav aria-label="Footer quick links" className={styles.col}>
-            <Heading as="h3" size="lg" tone="default">
+            <Heading as="h3" size="lg" tone="inverse">
               Navigation
             </Heading>
             <ul className={styles.linkList}>
@@ -88,7 +84,7 @@ export function Footer({
           </nav>
 
           <div className={styles.col}>
-            <Heading as="h3" size="lg" tone="default">
+            <Heading as="h3" size="lg" tone="inverse">
               Contact
             </Heading>
             <div className={styles.contactList}>
@@ -96,16 +92,6 @@ export function Footer({
               <a href={buildTelUrl(settings.phone)} className={styles.contactLink}>
                 Phone: {formatPhoneDisplay(settings.phone)}
               </a>
-              {hasValidWhatsAppRecipient(settings.whatsappNumber) ? (
-                <a
-                  href={buildWhatsAppUrl(settings.whatsappNumber, settings.whatsappDefaultMessage)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.contactLink}
-                >
-                  WhatsApp: {formatPhoneDisplay(settings.whatsappNumber)}
-                </a>
-              ) : null}
               {settings.email.trim().length > 0 ? (
                 <a href={`mailto:${settings.email.trim()}`} className={styles.contactLink}>
                   Email: {settings.email.trim()}
@@ -129,7 +115,7 @@ export function Footer({
         </div>
 
         <div className={styles.bottomBar}>
-          <Text size="xs" tone="muted" measure={false}>
+          <Text size="xs" tone="inverse" measure={false} className={styles.mutedOnBrand}>
             {footer.copyrightLine}
           </Text>
           <Link to="/admin" className={styles.adminLink}>

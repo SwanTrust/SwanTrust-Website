@@ -1,5 +1,6 @@
 export type SectionId =
   | 'hero'
+  | 'moments'
   | 'stats'
   | 'about'
   | 'founders'
@@ -59,6 +60,11 @@ export interface ThemeSettings {
   mist: string;
   paper: string;
   line: string;
+  midnight?: string;
+  darkGold?: string;
+  ctaText?: string;
+  ctaHoverBg?: string;
+  ctaHoverText?: string;
   headingFont: HeadingFontChoice;
   bodyFont: BodyFontChoice;
 }
@@ -88,6 +94,23 @@ export interface HeroContent {
   highlightNote: string;
   scrollCueLabel: string;
   image: ImageAsset;
+}
+
+export type MomentsSpeed = 'slow' | 'normal' | 'fast';
+export type MomentsDirection = 'left' | 'right';
+
+export interface MomentStripItem {
+  id: string;
+  caption: string;
+  image: ImageAsset;
+}
+
+export interface MomentsSectionContent {
+  heading: string;
+  subtitle: string;
+  speed: MomentsSpeed;
+  direction: MomentsDirection;
+  items: MomentStripItem[];
 }
 
 export interface ImpactStat {
@@ -164,6 +187,8 @@ export interface CampsSectionContent {
   intro: string;
   readStoryLabel: string;
   tbaLabel: string;
+  homeLimit: number;
+  viewAllLabel: string;
 }
 
 export interface OutreachSectionContent {
@@ -306,6 +331,7 @@ export interface SiteContent {
   sectionOrder: SectionId[];
   sections: SectionConfig[];
   hero: HeroContent;
+  moments: MomentsSectionContent;
   statsSection: ImpactSectionContent;
   stats: ImpactStat[];
   about: AboutContent;

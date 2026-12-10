@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { Loader2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Icon } from './Icon';
@@ -20,6 +20,7 @@ interface ButtonSharedProps {
 
 type ButtonAsButton = ButtonSharedProps & {
   as?: 'button';
+  buttonRef?: Ref<HTMLButtonElement>;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof ButtonSharedProps>;
 
 type ButtonAsAnchor = ButtonSharedProps & {
@@ -44,6 +45,7 @@ const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
 
 const SHARED_KEY_SET = new Set<string>([
   'as',
+  'buttonRef',
   'variant',
   'size',
   'loading',
@@ -118,6 +120,7 @@ export function Button(props: ButtonProps) {
   const { type = 'button', ...rest } = buttonRest;
   return (
     <button
+      ref={props.buttonRef}
       {...rest}
       type={type}
       disabled={isDisabled}

@@ -33,7 +33,12 @@
 
 .surfaceNavy {
   background-color: var(--color-navy);
-  color: var(--color-surface);
+  color: var(--color-dark-text);
+}
+
+.surfaceMidnight {
+  background-color: var(--color-midnight);
+  color: var(--color-dark-text);
 }
 
 .borderTop {

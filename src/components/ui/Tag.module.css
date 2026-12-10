@@ -29,23 +29,30 @@
 .toneNavy {
   background-color: var(--color-navy);
   border-color: var(--color-navy);
-  color: var(--color-surface);
+  color: var(--color-paper);
 }
 
 .toneLeaf {
   background-color: var(--color-success-bg);
-  border-color: var(--color-success-border);
-  color: var(--color-leaf-ink);
+  border-color: var(--color-dark-gold);
+  color: var(--color-dark-gold);
 }
 
 .toneSky {
-  background-color: var(--color-info-bg);
-  border-color: var(--color-info-border);
-  color: var(--color-sky-ink);
+  background-color: var(--color-mist);
+  border-color: var(--color-navy);
+  color: var(--color-navy);
 }
 
 .toneWarning {
   background-color: var(--color-warning-bg);
   border-color: var(--color-warning-border);
   color: var(--color-warning-ink);
+}
+
+:global([data-surface='midnight']) .toneLeaf,
+:global([data-surface='navy']) .toneLeaf {
+  background-color: color-mix(in srgb, var(--color-gold) 15%, transparent);
+  border-color: var(--color-gold);
+  color: var(--color-gold);
 }

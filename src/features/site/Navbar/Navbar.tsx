@@ -15,11 +15,18 @@ export interface NavbarProps {
   navigation: NavItem[];
   sections: SectionConfig[];
   previewMode?: boolean;
+  stackedOffsetY?: number | null;
 }
 
 const SCROLL_THRESHOLD_PX = 24;
 
-export function Navbar({ settings, navigation, sections, previewMode = false }: NavbarProps) {
+export function Navbar({
+  settings,
+  navigation,
+  sections,
+  previewMode = false,
+  stackedOffsetY = null,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { prefersReducedMotion, transition } = useEditorialMotion();
@@ -61,6 +68,11 @@ export function Navbar({ settings, navigation, sections, previewMode = false }: 
     <>
       <HeaderTag
         data-site-navbar="true"
+        style={
+          !previewMode && stackedOffsetY !== null
+            ? { position: 'absolute', top: `${String(stackedOffsetY)}px` }
+            : undefined
+        }
         className={cn(
           styles.header,
           scrolled && styles.scrolled,
@@ -82,6 +94,7 @@ export function Navbar({ settings, navigation, sections, previewMode = false }: 
                 <SmartImage
                   src={settings.logoImage.src}
                   alt={settings.logoImage.alt}
+                  size="thumb"
                   aspectRatio="1 / 1"
                   objectFit="contain"
                   loading="eager"
@@ -122,7 +135,7 @@ export function Navbar({ settings, navigation, sections, previewMode = false }: 
                 })}
               </ul>
               <Button
-                size="sm"
+                size="md"
                 variant="primary"
                 onClick={() => handleNavigate(settings.navCtaTarget)}
               >
@@ -136,7 +149,7 @@ export function Navbar({ settings, navigation, sections, previewMode = false }: 
                 aria-label="Open navigation menu"
                 aria-expanded={drawerOpen}
                 variant="secondary"
-                size="sm"
+                size="md"
                 onClick={() => setDrawerOpen(true)}
               />
             </div>

@@ -1,4 +1,4 @@
-const DEFAULT_HEADER_OFFSET_PX = 76;
+const DEFAULT_HEADER_OFFSET_PX = 116;
 const EXTRA_BREATHING_PX = 8;
 
 export function scrollToSection(sectionId: string, reducedMotion = false): void {

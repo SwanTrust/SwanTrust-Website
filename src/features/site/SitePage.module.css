@@ -1,7 +1,22 @@
+.stageRoot {
+  position: relative;
+}
+
+.stageBackdrop {
+  position: fixed;
+  inset: var(--space-0);
+  z-index: 0;
+  background-color: var(--color-midnight);
+  pointer-events: none;
+}
+
 .page {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: var(--color-paper);
 }
 
 .main {

@@ -13,23 +13,23 @@ const WING_ARCS = [
     d: 'M28 244 C 110 228, 178 134, 344 56',
     stroke: 'var(--color-navy)',
     strokeWidth: 2.5,
-    opacity: 0.28,
+    opacity: 0.22,
     delay: 0.1,
   },
   {
-    id: 'arc-sky',
+    id: 'arc-slate',
     d: 'M52 272 C 144 246, 224 166, 386 98',
-    stroke: 'var(--color-sky)',
+    stroke: 'var(--color-ink)',
     strokeWidth: 2,
-    opacity: 0.42,
+    opacity: 0.16,
     delay: 0.22,
   },
   {
-    id: 'arc-leaf',
+    id: 'arc-darkgold',
     d: 'M96 292 C 186 266, 266 202, 398 152',
-    stroke: 'var(--color-leaf)',
+    stroke: 'var(--color-dark-gold)',
     strokeWidth: 2,
-    opacity: 0.45,
+    opacity: 0.28,
     delay: 0.34,
   },
 ] as const;
@@ -50,13 +50,13 @@ export function SwanWingMotif({ className }: SwanWingMotifProps) {
           strokeDasharray="1"
           initial={
             prefersReducedMotion
-              ? { strokeDashoffset: 0, opacity: arc.opacity }
+              ? { strokeDashoffset: 0, opacity: 0 }
               : { strokeDashoffset: 1, opacity: 0 }
           }
           animate={{ strokeDashoffset: 0, opacity: arc.opacity }}
           transition={
             prefersReducedMotion
-              ? { duration: MOTION_DURATION.instant }
+              ? { duration: MOTION_DURATION.reducedFade, ease: EDITORIAL_EASE }
               : { duration: PATH_DURATION_S, delay: arc.delay, ease: EDITORIAL_EASE }
           }
         />

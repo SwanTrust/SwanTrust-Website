@@ -1,95 +1,106 @@
 .headerRow {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 
 .ledger {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  border-top: var(--border-thin) solid var(--color-line);
-  border-bottom: var(--border-thin) solid var(--color-line);
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.9fr);
+  gap: var(--space-5);
+  align-items: stretch;
 }
 
-.metricCell,
-.statementCell {
-  padding-block: var(--space-8);
-  padding-inline: var(--space-6);
+.metricsBand {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.metricCell {
+  background-color: color-mix(in srgb, var(--color-navy) 36%, var(--color-midnight));
+  border: var(--border-thin) solid var(--color-dark-line);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  transition:
+    transform var(--duration-short) var(--ease-editorial),
+    border-color var(--duration-short) var(--ease-editorial);
+}
+
+.metricCell:hover {
+  transform: translateY(var(--hover-lift));
+  border-color: var(--color-gold);
+}
+
+.darkDetail {
+  color: var(--color-dark-muted);
+}
+
+.progressTrack {
+  margin-top: var(--space-2);
+  width: 100%;
+  height: var(--space-1);
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--color-paper) 14%, transparent);
+  overflow: hidden;
+}
+
+.progressFill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background-color: var(--color-gold);
+  border-radius: var(--radius-sm);
+}
+
+.statementPanel {
+  border: var(--border-thin) solid var(--color-dark-line);
+  border-top: var(--border-thick) solid var(--color-gold);
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--color-navy) 52%, var(--color-midnight));
+  padding: var(--space-6);
   display: grid;
   gap: var(--space-2);
   align-content: start;
 }
 
-.metricCell:first-child {
-  padding-left: var(--space-0);
-}
-
-.metricCell {
-  border-right: var(--border-thin) solid var(--color-line);
-}
-
-.statementCell {
-  padding-right: var(--space-0);
-  position: relative;
-}
-
 .statementAccent {
   width: var(--space-8);
   height: var(--border-thick);
-  background-color: var(--color-leaf);
+  background-color: var(--color-gold);
   margin-bottom: var(--space-1);
 }
 
 .figure {
   font-family: var(--font-display);
   font-optical-sizing: auto;
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-3xl);
   font-weight: 600;
   line-height: 1;
-  color: var(--color-navy);
+  color: var(--color-gold);
 }
 
 @media (max-width: 1024px) {
   .ledger {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .metricCell {
-    padding-inline: var(--space-4);
-    border-bottom: var(--border-thin) solid var(--color-line);
-  }
-
-  .metricCell:nth-child(2n) {
-    border-right: none;
-    padding-right: var(--space-0);
-  }
-
-  .metricCell:nth-child(odd) {
-    padding-left: var(--space-0);
-  }
-
-  .metricCell:nth-child(3) {
-    border-bottom: none;
-  }
-
-  .statementCell {
-    padding-left: var(--space-4);
-    padding-right: var(--space-0);
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 640px) {
-  .ledger {
+  .metricsBand {
     grid-template-columns: 1fr;
   }
 
   .metricCell,
-  .statementCell {
-    padding-inline: var(--space-0);
-    padding-block: var(--space-6);
-    border-right: none;
+  .statementPanel {
+    padding: var(--space-5);
   }
+}
 
-  .metricCell,
-  .metricCell:nth-child(3) {
-    border-bottom: var(--border-thin) solid var(--color-line);
+@media (prefers-reduced-motion: reduce) {
+  .metricCell:hover {
+    transform: none;
   }
 }

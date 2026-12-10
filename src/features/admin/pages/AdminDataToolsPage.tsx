@@ -29,6 +29,11 @@ export function AdminDataToolsPage() {
 
   const [includeImages, setIncludeImages] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importReport, setImportReport] = useState<{
+    imported: number;
+    skipped: Array<{ name: string; reason: string }>;
+  } | null>(null);
   const [pendingImport, setPendingImport] = useState<Extract<
     ImportParseOutcome,
     { ok: true }
@@ -123,6 +128,25 @@ export function AdminDataToolsPage() {
               Import JSON backup
             </Button>
           </div>
+          {importReport ? (
+            <div className={styles.alertBox} role="status">
+              <Icon icon={Info} size="sm" />
+              <div className={styles.stack}>
+                <strong>
+                  Last import: {String(importReport.imported)} image(s) processed and stored
+                  {importReport.skipped.length > 0
+                    ? `, ${String(importReport.skipped.length)} skipped`
+                    : ''}
+                  .
+                </strong>
+                {importReport.skipped.map((item) => (
+                  <Text key={`${item.name}-${item.reason}`} size="xs" tone="muted" measure={false}>
+                    Skipped {item.name}: {item.reason}
+                  </Text>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </EditorSection>
 
@@ -237,20 +261,35 @@ export function AdminDataToolsPage() {
               </Button>
               <Button
                 variant="primary"
+                loading={importing}
+                disabled={importing}
                 onClick={() => {
+                  setImporting(true);
                   void applyImport(pendingImport.bundle).then((res) => {
-                    showToast({
-                      title: res.ok ? 'Backup imported into draft' : 'Import failed',
-                      description: res.ok
-                        ? `${String(res.importedImages)} image(s) restored.`
-                        : res.error,
-                      variant: res.ok ? 'success' : 'error',
-                    });
+                    setImporting(false);
+                    if (res.ok) {
+                      setImportReport({ imported: res.importedImages, skipped: res.skippedImages });
+                      const skippedNote =
+                        res.skippedImages.length > 0
+                          ? `, ${String(res.skippedImages.length)} skipped`
+                          : '';
+                      showToast({
+                        title: 'Backup imported into draft',
+                        description: `${String(res.importedImages)} image(s) restored${skippedNote}.`,
+                        variant: res.skippedImages.length > 0 ? 'warning' : 'success',
+                      });
+                    } else {
+                      showToast({
+                        title: 'Import failed',
+                        description: res.error,
+                        variant: 'error',
+                      });
+                    }
                     setPendingImport(null);
                   });
                 }}
               >
-                Import into draft
+                {importing ? 'Compressing images...' : 'Import into draft'}
               </Button>
             </div>
           </div>

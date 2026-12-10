@@ -1,4 +1,4 @@
-import { Field, TextArea, TextInput } from '@/components/ui';
+import { Field, Switch, TextArea, TextInput } from '@/components/ui';
 import type { ImpactStat } from '@/content/schema';
 import {
   duplicateArrayItem,
@@ -15,13 +15,42 @@ import styles from './AdminPages.module.css';
 export function AdminStatsPage() {
   const statsSection = useContentStore((s) => s.draft.statsSection);
   const stats = useContentStore((s) => s.draft.stats);
+  const sections = useContentStore((s) => s.draft.sections);
   const updateDraft = useContentStore((s) => s.updateDraft);
+
+  const statsVisible = sections.find((sec) => sec.id === 'stats')?.visible ?? false;
 
   return (
     <EditorPage
       title="Impact Stats"
       description="Edit the animated counters and the non-numeric relief statement on the impact strip."
     >
+      <EditorSection title="Section Visibility">
+        <Switch
+          checked={statsVisible}
+          label="Show Community reach to date section on public website"
+          onCheckedChange={(visible) =>
+            updateDraft(
+              (cur) => ({
+                ...cur,
+                sectionOrder:
+                  visible && !cur.sectionOrder.includes('stats')
+                    ? [
+                        cur.sectionOrder[0] ?? 'hero',
+                        'stats',
+                        ...cur.sectionOrder.slice(1).filter((id) => id !== 'stats'),
+                      ]
+                    : cur.sectionOrder,
+                sections: cur.sections.map((sec) =>
+                  sec.id === 'stats' ? { ...sec, visible } : sec,
+                ),
+              }),
+              'stats',
+            )
+          }
+        />
+      </EditorSection>
+
       <EditorSection title="Section Heading & Non-Numeric Statement">
         <Field label="Strip heading">
           <TextInput

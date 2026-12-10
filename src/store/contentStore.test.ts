@@ -70,6 +70,25 @@ describe('parseAndMigrateContent (Zod schema + migration fallback)', () => {
     expect(result.content.settings.trustName).toBe('SWAN Legacy Test');
     expect(result.content.camps[0]?.photos).toHaveLength(1);
     expect(result.content.sectionOrder).toEqual(DEFAULT_SITE_CONTENT.sectionOrder);
+    expect(result.content.moments.items).toHaveLength(6);
+  });
+
+  it('migrates v6 sectionOrder and sections by replacing stats with moments and hiding stats', () => {
+    const v6 = {
+      ...DEFAULT_SITE_CONTENT,
+      version: 6,
+      sectionOrder: ['hero', 'stats', 'about', 'camps', 'contact'],
+      sections: DEFAULT_SITE_CONTENT.sections
+        .filter((sec) => sec.id !== 'moments')
+        .map((sec) => (sec.id === 'stats' ? { ...sec, visible: true } : sec)),
+    };
+    const migrated = parseAndMigrateContent(v6);
+    expect(migrated.usedFallback).toBe(false);
+    expect(migrated.migrated).toBe(true);
+    expect(migrated.content.sectionOrder[1]).toBe('moments');
+    expect(migrated.content.sectionOrder.includes('stats')).toBe(false);
+    expect(migrated.content.sections.find((s) => s.id === 'stats')?.visible).toBe(false);
+    expect(migrated.content.sections.find((s) => s.id === 'moments')?.visible).toBe(true);
   });
 
   it('falls back safely to defaults on corrupt or invalid input', () => {
@@ -81,6 +100,90 @@ describe('parseAndMigrateContent (Zod schema + migration fallback)', () => {
         theme: { ...DEFAULT_SITE_CONTENT.theme, navy: 'not-a-hex' },
       }).usedFallback,
     ).toBe(true);
+  });
+
+  it('migrates v7 camp placeholder paths and Penamanuru spelling to Penamaluru without overwriting idb images', () => {
+    const v7 = {
+      ...DEFAULT_SITE_CONTENT,
+      version: 7,
+      stats: [
+        {
+          id: 'stat-camps',
+          value: '3',
+          numericValue: 3,
+          label: 'Medical camps',
+          detail: 'Thadigadapa and Manthena completed; Penamanuru scheduled next.',
+        },
+      ],
+      camps: [
+        {
+          ...DEFAULT_SITE_CONTENT.camps[0],
+          photos: [{ src: '/images/camps/thadigadapa-2026-06.jpg', alt: 'Thadigadapa camp' }],
+        },
+        {
+          ...DEFAULT_SITE_CONTENT.camps[1],
+          photos: [{ src: 'idb:custom-manthena', alt: 'Custom manthena upload' }],
+        },
+        {
+          ...DEFAULT_SITE_CONTENT.camps[2],
+          id: 'camp-penamanuru',
+          title: 'ZPHS Penamanuru Medical Camp',
+          venue: 'ZPHS Penamanuru',
+          location: 'Penamanuru',
+          photos: [
+            {
+              src: '/images/camps/penamanuru-upcoming.jpg',
+              alt: 'Upcoming medical camp location at ZPHS Penamanuru',
+              caption: 'ZPHS Penamanuru planned camp',
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = parseAndMigrateContent(v7);
+    expect(result.usedFallback).toBe(false);
+    expect(result.migrated).toBe(true);
+    expect(result.content.stats[0]?.detail).toContain('Penamaluru');
+    expect(result.content.camps[0]?.photos[0]?.src).toBe('/images/gallery/kodanda ramalayam.jpeg');
+    expect(result.content.camps[1]?.photos[0]?.src).toBe('idb:custom-manthena');
+    expect(result.content.camps[2]?.id).toBe('camp-penamaluru');
+    expect(result.content.camps[2]?.venue).toBe('ZPHS Penamaluru');
+    expect(result.content.camps[2]?.location).toBe('Penamaluru');
+    expect(result.content.camps[2]?.photos[0]?.src).toBe('/images/gallery/zphs penamaluru.jpeg');
+  });
+
+  it('migrates v8 placeholder field gallery paths to optimised webp files while preserving idb uploads', () => {
+    const v8 = {
+      ...DEFAULT_SITE_CONTENT,
+      version: 8,
+      gallery: [
+        {
+          ...DEFAULT_SITE_CONTENT.gallery[0],
+          image: { src: '/images/gallery/flood-relief-vijayawada-2024.jpg', alt: 'Flood relief' },
+        },
+        {
+          ...DEFAULT_SITE_CONTENT.gallery[1],
+          image: { src: 'idb:custom-school', alt: 'Custom school upload' },
+        },
+        {
+          ...DEFAULT_SITE_CONTENT.gallery[2],
+          image: { src: '/images/gallery/summer-buttermilk-drive.jpg', alt: 'Summer drive' },
+        },
+        {
+          ...DEFAULT_SITE_CONTENT.gallery[3],
+          image: { src: '/images/gallery/winter-blanket-drive.jpg', alt: 'Winter blankets' },
+        },
+      ],
+    };
+
+    const result = parseAndMigrateContent(v8);
+    expect(result.usedFallback).toBe(false);
+    expect(result.migrated).toBe(true);
+    expect(result.content.gallery[0]?.image.src).toBe('/images/gallery/flood relief.webp');
+    expect(result.content.gallery[1]?.image.src).toBe('idb:custom-school');
+    expect(result.content.gallery[2]?.image.src).toBe('/images/gallery/hydration.webp');
+    expect(result.content.gallery[3]?.image.src).toBe('/images/gallery/winter (1).webp');
   });
 });
 

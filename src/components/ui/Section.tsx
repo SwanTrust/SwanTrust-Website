@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import styles from './Section.module.css';
 
-export type SectionSurface = 'paper' | 'mist' | 'surface' | 'navy';
+export type SectionSurface = 'paper' | 'mist' | 'surface' | 'navy' | 'midnight';
 export type SectionRhythm = 'compact' | 'default' | 'spacious';
 
 export interface SectionProps {
@@ -22,6 +22,7 @@ const SURFACE_CLASS: Record<SectionSurface, string | undefined> = {
   mist: styles.surfaceMist,
   surface: styles.surfaceWhite,
   navy: styles.surfaceNavy,
+  midnight: styles.surfaceMidnight,
 };
 
 const RHYTHM_CLASS: Record<SectionRhythm, string | undefined> = {
@@ -44,6 +45,7 @@ export function Section({
   return (
     <section
       id={id}
+      data-surface={surface}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       className={cn(

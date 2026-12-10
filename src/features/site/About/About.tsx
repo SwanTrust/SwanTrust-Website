@@ -10,7 +10,7 @@ export function About({ about }: AboutProps) {
   return (
     <Section
       id="about"
-      surface="paper"
+      surface="mist"
       rhythm="spacious"
       borderBottom
       ariaLabelledBy="about-heading"

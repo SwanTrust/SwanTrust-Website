@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { Button, Field, SmartImage, Text, TextInput, useToast } from '@/components/ui';
 import type { ImageAsset } from '@/content/schema';
-import { saveUploadedImage } from '@/lib/imageDb';
+import { UPLOAD_FORMAT_HINT, saveUploadedImage, toImageErrorMessage } from '@/lib/imageDb';
 import styles from './AdminBlocks.module.css';
 
 export interface ImageFieldProps {
@@ -17,31 +17,39 @@ export function ImageField({
   label,
   value,
   onChange,
-  sizeHint = 'Recommended: JPEG/WebP, automatically compressed up to 1600px.',
+  sizeHint = UPLOAD_FORMAT_HINT,
   aspectRatio = '4 / 3',
 }: ImageFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const { showToast } = useToast();
 
   const handleFileChange = async (file: File | undefined) => {
     if (!file) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const { key, record } = await saveUploadedImage(file);
       onChange({
         ...value,
         src: key,
       });
+      const thumbKb =
+        record.thumbBytes !== undefined
+          ? `, thumb ${String(Math.round(record.thumbBytes / 1024))} KB`
+          : '';
       showToast({
         title: 'Image saved to browser media library',
-        description: `${String(record.width)}x${String(record.height)}px (${String(Math.round(record.bytes / 1024))} KB)`,
+        description: `${String(record.width)}x${String(record.height)}px (${String(Math.round(record.bytes / 1024))} KB${thumbKb})`,
         variant: 'success',
       });
-    } catch {
+    } catch (error) {
+      const msg = toImageErrorMessage(error);
+      setUploadError(msg);
       showToast({
         title: 'Image upload failed',
-        description: 'Could not process the selected image file.',
+        description: msg,
         variant: 'error',
       });
     } finally {
@@ -52,7 +60,7 @@ export function ImageField({
 
   return (
     <div className={styles.imageField}>
-      <SmartImage src={value.src} alt={value.alt} aspectRatio={aspectRatio} />
+      <SmartImage src={value.src} alt={value.alt} size="thumb" aspectRatio={aspectRatio} />
 
       <div className={styles.imageControls}>
         <Text size="sm" weight="semibold" measure={false}>
@@ -65,7 +73,7 @@ export function ImageField({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/*"
           className={styles.hiddenInput}
           onChange={(event) => void handleFileChange(event.target.files?.[0])}
         />
@@ -78,19 +86,40 @@ export function ImageField({
             loading={uploading}
             onClick={() => fileInputRef.current?.click()}
           >
-            {value.src ? 'Replace image' : 'Upload image'}
+            {uploading ? 'Compressing image...' : value.src ? 'Replace image' : 'Upload image'}
           </Button>
-          {value.src ? (
+          {value.src && !uploading ? (
             <Button
               size="sm"
               variant="quiet"
               leftIcon={Trash2}
-              onClick={() => onChange({ ...value, src: '' })}
+              onClick={() => {
+                setUploadError(null);
+                onChange({ ...value, src: '' });
+              }}
             >
               Remove
             </Button>
           ) : null}
         </div>
+
+        {uploadError ? (
+          <div role="alert" className={styles.row}>
+            <Text size="xs" tone="muted" measure={false}>
+              {uploadError}
+            </Text>
+            <Button
+              size="sm"
+              variant="quiet"
+              onClick={() => {
+                setUploadError(null);
+                fileInputRef.current?.click();
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : null}
 
         <Field label="Image path or key" hint="Public /images/... path or idb: key.">
           <TextInput

@@ -2,7 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Upload } from 'lucide-react';
 import { Button, Field, Select, Tag, Text, TextArea, TextInput, useToast } from '@/components/ui';
 import type { GalleryCategory, GalleryItem } from '@/content/schema';
-import { listStoredImages, saveUploadedImage } from '@/lib/imageDb';
+import {
+  ImagePipelineError,
+  MEDIA_WARNING_RATIO,
+  SOFT_MEDIA_BUDGET_BYTES,
+  UPLOAD_FORMAT_HINT,
+  getStorageUsageBreakdown,
+  isQuotaExceededError,
+  saveUploadedImage,
+  toImageErrorMessage,
+  type MediaStorageBreakdown,
+} from '@/lib/imageDb';
 import {
   duplicateArrayItem,
   makeStableId,
@@ -15,23 +25,28 @@ import { useContentStore } from '@/store/contentStore';
 import { EditorPage, EditorSection, ImageField, RepeaterList } from '../components';
 import styles from './AdminPages.module.css';
 
-const SOFT_MEDIA_BUDGET_BYTES = 25 * 1024 * 1024;
-
 export function AdminGalleryPage() {
   const gallerySection = useContentStore((s) => s.draft.gallerySection);
   const gallery = useContentStore((s) => s.draft.gallery);
   const updateDraft = useContentStore((s) => s.updateDraft);
 
-  const [mediaBytes, setMediaBytes] = useState(0);
+  const [storage, setStorage] = useState<MediaStorageBreakdown>({
+    count: 0,
+    fullBytes: 0,
+    thumbBytes: 0,
+    totalBytes: 0,
+    missingThumbsCount: 0,
+  });
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(
     null,
   );
+  const [bulkSummaryError, setBulkSummaryError] = useState<string | null>(null);
   const bulkInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
 
   const refreshMediaBytes = useCallback(() => {
-    void listStoredImages()
-      .then((items) => setMediaBytes(items.reduce((sum, item) => sum + item.bytes, 0)))
+    void getStorageUsageBreakdown()
+      .then(setStorage)
       .catch(() => undefined);
   }, []);
 
@@ -46,8 +61,12 @@ export function AdminGalleryPage() {
   const handleBulkUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const list = Array.from(files);
+    setBulkSummaryError(null);
     setUploadProgress({ done: 0, total: list.length });
     const created: GalleryItem[] = [];
+    const skippedReasons: string[] = [];
+    let tooLargeCount = 0;
+    let invalidTypeCount = 0;
 
     for (let i = 0; i < list.length; i += 1) {
       const file = list[i];
@@ -63,12 +82,23 @@ export function AdminGalleryPage() {
           dateLabel: '2026',
           image: { src: key, alt: '' },
         });
-      } catch {
-        showToast({
-          title: `Skipped ${file.name}`,
-          description: 'Could not process image file.',
-          variant: 'warning',
-        });
+      } catch (error) {
+        if (isQuotaExceededError(error)) {
+          const msg = toImageErrorMessage(error);
+          setBulkSummaryError(msg);
+          showToast({
+            title: 'Storage full',
+            description: msg,
+            variant: 'error',
+          });
+          break;
+        }
+        if (error instanceof ImagePipelineError && error.code === 'too-large') {
+          tooLargeCount += 1;
+        } else if (error instanceof ImagePipelineError && error.code === 'invalid-type') {
+          invalidTypeCount += 1;
+        }
+        skippedReasons.push(`${file.name}: ${toImageErrorMessage(error)}`);
       }
       setUploadProgress({ done: i + 1, total: list.length });
     }
@@ -76,29 +106,47 @@ export function AdminGalleryPage() {
     if (created.length > 0) {
       setGallery([...gallery, ...created]);
       refreshMediaBytes();
+    }
+
+    if (skippedReasons.length > 0) {
+      const reasonTags: string[] = [];
+      if (tooLargeCount > 0) reasonTags.push('too large');
+      if (invalidTypeCount > 0) reasonTags.push('unsupported format');
+      const tagNote = reasonTags.length > 0 ? ` (${reasonTags.join(', ')})` : '';
+      const summaryLine = `${String(created.length)} uploaded, ${String(skippedReasons.length)} skipped${tagNote}`;
+      setBulkSummaryError(`${summaryLine}. ${skippedReasons.join(' | ')}`);
       showToast({
-        title: `Added ${String(created.length)} photo(s)`,
+        title: summaryLine,
+        description: skippedReasons[0],
+        variant: created.length > 0 ? 'warning' : 'error',
+      });
+    } else if (created.length > 0) {
+      showToast({
+        title: `${String(created.length)} uploaded`,
         description: 'Remember to add descriptive alt text for each uploaded image.',
         variant: 'success',
       });
     }
+
     setUploadProgress(null);
     if (bulkInputRef.current) bulkInputRef.current.value = '';
   };
 
   const missingAltCount = gallery.filter((item) => item.image.alt.trim().length === 0).length;
-  const usagePct = Math.min(100, Math.round((mediaBytes / SOFT_MEDIA_BUDGET_BYTES) * 100));
+  const usageRatio = storage.totalBytes / SOFT_MEDIA_BUDGET_BYTES;
+  const usagePct = Math.min(100, Math.round(usageRatio * 100));
+  const nearLimit = usageRatio >= MEDIA_WARNING_RATIO;
 
   return (
     <EditorPage
       title="Photo Gallery"
-      description="Bulk upload field photos, edit captions and alt text, and reorder gallery tiles."
+      description={`${UPLOAD_FORMAT_HINT} Bulk upload field photos, edit captions and alt text, and reorder gallery tiles.`}
       actions={
         <>
           <input
             ref={bulkInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/*"
             multiple
             className={styles.hiddenInput}
             onChange={(e) => void handleBulkUpload(e.target.files)}
@@ -108,13 +156,35 @@ export function AdminGalleryPage() {
             variant="primary"
             leftIcon={Upload}
             loading={uploadProgress !== null}
+            disabled={uploadProgress !== null}
             onClick={() => bulkInputRef.current?.click()}
           >
-            Bulk upload photos
+            {uploadProgress
+              ? `Compressing ${String(uploadProgress.done)} of ${String(uploadProgress.total)}...`
+              : 'Bulk upload photos'}
           </Button>
         </>
       }
     >
+      {bulkSummaryError ? (
+        <div className={styles.alertBox} role="alert">
+          <AlertTriangle size={18} />
+          <div className={styles.row}>
+            <span>{bulkSummaryError}</span>
+            <Button
+              size="sm"
+              variant="quiet"
+              onClick={() => {
+                setBulkSummaryError(null);
+                bulkInputRef.current?.click();
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {missingAltCount > 0 ? (
         <div className={styles.alertBox} role="status">
           <AlertTriangle size={18} />
@@ -129,9 +199,11 @@ export function AdminGalleryPage() {
         <div className={styles.stack}>
           <div className={styles.checkRow}>
             <Text size="sm" weight="semibold" measure={false}>
-              IndexedDB usage: {(mediaBytes / 1024).toFixed(1)} KB / 25 MB soft budget
+              Total used: {(storage.totalBytes / 1024).toFixed(1)} KB / 25 MB soft budget (Full:{' '}
+              {(storage.fullBytes / 1024).toFixed(1)} KB, Thumbnails:{' '}
+              {(storage.thumbBytes / 1024).toFixed(1)} KB)
             </Text>
-            <Tag tone={usagePct > 80 ? 'warning' : 'leaf'} size="sm">
+            <Tag tone={nearLimit ? 'warning' : 'leaf'} size="sm">
               {usagePct}% used
             </Tag>
           </div>
@@ -144,9 +216,18 @@ export function AdminGalleryPage() {
           >
             <div className={styles.meterFill} style={{ width: `${String(usagePct)}%` }} />
           </div>
+          {nearLimit ? (
+            <div className={styles.alertBox} role="status">
+              <AlertTriangle size={18} />
+              <span>
+                Storage is approaching the 25 MB soft limit. Remove unused images in Media Library
+                or export a backup.
+              </span>
+            </div>
+          ) : null}
           {uploadProgress ? (
             <Text size="xs" tone="muted" measure={false}>
-              Compressing and saving {uploadProgress.done} of {uploadProgress.total} image(s)...
+              Compressing {uploadProgress.done} of {uploadProgress.total} image(s)...
             </Text>
           ) : null}
         </div>
@@ -203,7 +284,9 @@ export function AdminGalleryPage() {
       <EditorSection title={`Gallery Tiles (${String(gallery.length)})`}>
         <RepeaterList<GalleryItem>
           items={gallery}
+          defaultCollapsed
           addLabel="Add gallery tile"
+          emptyMessage="No gallery tiles yet. Use Bulk upload photos above or add a tile manually below."
           getItemTitle={(item) =>
             `${item.title || 'Untitled'}${item.image.alt.trim().length === 0 ? ' [Alt text missing]' : ''}`
           }

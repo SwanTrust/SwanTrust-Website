@@ -10,9 +10,12 @@ import {
 import { Button, Icon, IconButton, Tag } from '@/components/ui';
 import styles from './AdminShell.module.css';
 
+export type AdminPublishStatus = 'live' | 'draft' | 'failed';
+
 interface AdminTopBarProps {
   breadcrumbLabel: string;
   hasUnsavedChanges: boolean;
+  publishStatus?: AdminPublishStatus;
   previewOpen: boolean;
   onTogglePreview: () => void;
   onToggleMobileMenu: () => void;
@@ -24,6 +27,7 @@ interface AdminTopBarProps {
 export function AdminTopBar({
   breadcrumbLabel,
   hasUnsavedChanges,
+  publishStatus = hasUnsavedChanges ? 'draft' : 'live',
   previewOpen,
   onTogglePreview,
   onToggleMobileMenu,
@@ -31,6 +35,13 @@ export function AdminTopBar({
   onPublish,
   onSignOut,
 }: AdminTopBarProps) {
+  const statusTag =
+    publishStatus === 'failed'
+      ? { tone: 'warning' as const, label: 'Publish failed' }
+      : hasUnsavedChanges
+        ? { tone: 'warning' as const, label: 'Unsaved draft' }
+        : { tone: 'leaf' as const, label: 'Live & in sync' };
+
   return (
     <header className={styles.topBar}>
       <div className={styles.topLeft}>
@@ -50,8 +61,8 @@ export function AdminTopBar({
           <strong>{breadcrumbLabel}</strong>
         </nav>
 
-        <Tag tone={hasUnsavedChanges ? 'warning' : 'leaf'} size="sm">
-          {hasUnsavedChanges ? 'Unsaved draft' : 'Published'}
+        <Tag tone={statusTag.tone} size="sm">
+          {statusTag.label}
         </Tag>
       </div>
 

@@ -78,6 +78,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         isDirty: (d, p) => diff(d.hero, p.hero),
       },
       {
+        to: '/admin/moments',
+        label: 'Moments of Care',
+        icon: Images,
+        isDirty: (d, p) => diff(d.moments, p.moments),
+      },
+      {
         to: '/admin/stats',
         label: 'Impact Stats',
         icon: BarChart3,
@@ -163,6 +169,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/admin/theme': 'Theme & Fonts',
   '/admin/navigation': 'Navigation & Layout',
   '/admin/hero': 'Hero',
+  '/admin/moments': 'Moments of Care',
   '/admin/stats': 'Impact Stats',
   '/admin/about': 'About, Mission & Vision',
   '/admin/founders': 'Founders',

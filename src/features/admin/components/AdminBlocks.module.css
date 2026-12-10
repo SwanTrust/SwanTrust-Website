@@ -19,9 +19,10 @@
 }
 
 .sectionCard {
-  background-color: var(--color-surface);
+  background-color: var(--color-paper);
   border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
   padding: var(--space-6);
   display: grid;
   gap: var(--space-5);
@@ -39,10 +40,25 @@
   gap: var(--space-3);
 }
 
+.repeaterEmpty {
+  padding: var(--space-5);
+  border: var(--border-thin) dashed var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
 .repeaterItem {
   border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-sm);
   background-color: var(--color-paper);
+  transition: border-color var(--duration-short) var(--ease-editorial);
+}
+
+.repeaterItemDragging {
+  border-color: var(--color-brand);
+  box-shadow: var(--shadow-sm);
 }
 
 .repeaterBar {
@@ -56,10 +72,46 @@
   border-radius: var(--radius-sm);
 }
 
+.repeaterTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+}
+
+.dragHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  padding: var(--space-0);
+  border: var(--space-0);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-subtle);
+  cursor: grab;
+  flex-shrink: 0;
+  transition:
+    color var(--duration-short) var(--ease-editorial),
+    background-color var(--duration-short) var(--ease-editorial);
+}
+
+.dragHandle:hover {
+  color: var(--color-navy);
+  background-color: var(--color-mist);
+}
+
+.dragHandle:active {
+  cursor: grabbing;
+}
+
 .repeaterTitleBtn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
   border: var(--space-0);
   background: transparent;
   padding: var(--space-1) var(--space-0);
@@ -76,6 +128,14 @@
   gap: var(--space-1);
 }
 
+.repeaterFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .repeaterBody {
   padding: var(--space-4);
   border-top: var(--border-thin) solid var(--color-line);
@@ -85,7 +145,7 @@
 
 .imageField {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
+  grid-template-columns: 128px minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }

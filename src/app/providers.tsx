@@ -3,6 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { ToastProvider } from '@/components/ui/Toast';
 import type { BodyFontChoice, HeadingFontChoice } from '@/content/schema';
 import { resolveImageSrc } from '@/lib/images';
+import { resolveDerivedThemeTokens } from '@/lib/themePresets';
 import { useResolvedSiteContent } from '@/store/previewContext';
 
 interface AppProvidersProps {
@@ -40,15 +41,23 @@ export function AppProviders({ children }: AppProvidersProps) {
     if (theme.headingFont === 'lora') {
       void import('@fontsource-variable/lora');
     }
-    if (theme.bodyFont === 'inter') {
-      void import('@fontsource-variable/inter');
+    if (theme.bodyFont === 'public-sans') {
+      void import('@fontsource-variable/public-sans');
     }
 
     const root = document.documentElement;
+    const derived = resolveDerivedThemeTokens(theme);
     root.style.setProperty('--color-ink', theme.ink);
     root.style.setProperty('--color-navy', theme.navy);
+    root.style.setProperty('--color-midnight', derived.midnight);
     root.style.setProperty('--color-leaf', theme.leaf);
+    root.style.setProperty('--color-gold', theme.leaf);
+    root.style.setProperty('--color-dark-gold', derived.darkGold);
     root.style.setProperty('--color-sky', theme.sky);
+    root.style.setProperty('--color-cta-bg', theme.sky);
+    root.style.setProperty('--color-cta-text', derived.ctaText);
+    root.style.setProperty('--color-cta-hover-bg', derived.ctaHoverBg);
+    root.style.setProperty('--color-cta-hover-text', derived.ctaHoverText);
     root.style.setProperty('--color-mist', theme.mist);
     root.style.setProperty('--color-paper', theme.paper);
     root.style.setProperty('--color-line', theme.line);
@@ -69,14 +78,20 @@ export function AppProviders({ children }: AppProvidersProps) {
   }, [seo.description, seo.ogDescription, seo.ogImage.src, seo.ogTitle, seo.title]);
 
   useEffect(() => {
+    const existingDynamic = document.querySelector<HTMLLinkElement>('link[data-dynamic-logo]');
+    if (!logoSrc || logoSrc.trim() === '/images/Trust Logo.jpeg') {
+      existingDynamic?.remove();
+      return;
+    }
     const resolved = resolveImageSrc(logoSrc);
     if (!resolved) {
       return;
     }
-    let iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    let iconLink = existingDynamic;
     if (!iconLink) {
       iconLink = document.createElement('link');
       iconLink.rel = 'icon';
+      iconLink.setAttribute('data-dynamic-logo', 'true');
       document.head.appendChild(iconLink);
     }
     iconLink.href = resolved;

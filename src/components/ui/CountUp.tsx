@@ -55,10 +55,12 @@ export function CountUp({
     return () => window.cancelAnimationFrame(frameId);
   }, [durationMs, isInView, prefersReducedMotion, value]);
 
+  const shownValue = prefersReducedMotion ? value : displayValue;
+
   return (
     <span ref={ref} className={className}>
       {prefix}
-      {formatter.format(displayValue)}
+      {formatter.format(shownValue)}
       {suffix}
     </span>
   );

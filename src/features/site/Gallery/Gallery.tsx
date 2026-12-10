@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import type { GalleryItem, GallerySectionContent } from '@/content/schema';
 import { cn } from '@/lib/cn';
+import { MOTION_STAGGER } from '@/lib/motion';
 import styles from './Gallery.module.css';
 
 export interface GalleryProps {
@@ -44,7 +45,7 @@ export function Gallery({ sectionContent, items }: GalleryProps) {
   return (
     <Section
       id="gallery"
-      surface="paper"
+      surface="mist"
       rhythm="spacious"
       borderBottom
       ariaLabelledBy="gallery-heading"
@@ -60,13 +61,15 @@ export function Gallery({ sectionContent, items }: GalleryProps) {
         </Reveal>
 
         {items.length === 0 ? (
-          <div className={styles.emptyBox}>
-            <Heading as="h3" size="lg" tone="navy">
-              {sectionContent.emptyTitle}
-            </Heading>
-            <Text size="sm" tone="muted">
-              {sectionContent.emptyDescription}
-            </Text>
+          <div className={styles.emptyState}>
+            <div className={styles.emptyCopy}>
+              <Heading as="h3" size="lg" tone="navy">
+                {sectionContent.emptyTitle}
+              </Heading>
+              <Text size="sm" tone="muted">
+                {sectionContent.emptyDescription}
+              </Text>
+            </div>
             <div className={styles.emptyGrid}>
               <SmartImage
                 src=""
@@ -83,7 +86,7 @@ export function Gallery({ sectionContent, items }: GalleryProps) {
             </div>
           </div>
         ) : (
-          <RevealGroup className={styles.grid}>
+          <RevealGroup staggerSeconds={MOTION_STAGGER.gallery} className={styles.grid}>
             {items.map((item, index) => {
               const wide = isWideSlot(index);
               return (
@@ -100,8 +103,10 @@ export function Gallery({ sectionContent, items }: GalleryProps) {
                     <SmartImage
                       src={item.image.src}
                       alt={item.image.alt}
+                      size="thumb"
                       aspectRatio={wide ? '16 / 10' : '4 / 3'}
                       loading="lazy"
+                      hoverZoom
                       placeholderTitle={item.title}
                       className={styles.imageWrap}
                     />

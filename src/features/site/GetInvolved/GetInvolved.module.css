@@ -13,13 +13,20 @@
   grid-template-columns: minmax(180px, 260px) minmax(0, 1fr) auto;
   gap: var(--space-6);
   align-items: center;
-  padding-block: var(--space-6);
+  padding: var(--space-6) var(--space-4);
+  margin-inline: calc(var(--space-4) * -1);
+  border-radius: var(--radius-sm);
   border-bottom: var(--border-thin) solid var(--color-line);
-  transition: background-color var(--duration-fast) var(--ease-editorial);
+  transition:
+    background-color var(--duration-short) var(--ease-editorial),
+    box-shadow var(--duration-short) var(--ease-editorial),
+    transform var(--duration-short) var(--ease-editorial);
 }
 
 .row:hover {
   background-color: var(--color-mist);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
 }
 
 .actionCell {
@@ -27,7 +34,9 @@
 }
 
 .givingNote {
-  margin-top: var(--space-6);
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: var(--border-thin) solid var(--color-line-subtle);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -40,10 +49,18 @@
     grid-template-columns: 1fr;
     gap: var(--space-3);
     align-items: start;
+    margin-inline: var(--space-0);
+    padding: var(--space-5) var(--space-3);
   }
 
   .actionCell {
     justify-self: start;
     padding-top: var(--space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row:hover {
+    transform: none;
   }
 }

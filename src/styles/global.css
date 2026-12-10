@@ -5,12 +5,14 @@
 }
 
 html {
+  position: relative;
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
 
 body {
+  position: relative;
   margin: 0;
   background-color: var(--color-paper);
   color: var(--color-ink);
@@ -32,10 +34,10 @@ h6 {
   margin: 0;
   font-family: var(--font-display);
   font-optical-sizing: auto;
-  color: var(--color-ink);
+  color: var(--color-midnight);
   line-height: var(--leading-tight);
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-tight);
   overflow-wrap: break-word;
 }
 
@@ -90,20 +92,27 @@ select {
 }
 
 a {
-  color: var(--color-sky-ink);
+  color: var(--color-navy);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--color-navy);
+  color: var(--color-midnight);
 }
 
-/* Visible keyboard focus across all interactive elements */
+/* Visible keyboard focus: navy on light, gold override on dark sections */
 :focus-visible {
-  outline: 2px solid var(--color-sky);
+  outline: 2px solid var(--color-navy);
   outline-offset: 2px;
+  box-shadow: var(--shadow-focus);
   border-radius: var(--radius-sm);
+}
+
+[data-surface='midnight'] :focus-visible,
+[data-surface='navy'] :focus-visible {
+  outline-color: var(--color-gold);
+  box-shadow: 0 0 0 3px var(--color-focus-ring-dark);
 }
 
 .sr-only {
@@ -155,7 +164,7 @@ a:hover {
     scroll-behavior: auto;
   }
 
-  *,
+  *:not([data-marquee-track='true']),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;

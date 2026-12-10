@@ -24,18 +24,54 @@
 }
 
 .dot {
-  width: var(--space-3);
-  height: var(--space-3);
+  width: var(--space-2);
+  height: var(--space-2);
   padding: var(--space-0);
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   border: var(--border-thin) solid var(--color-navy);
   background-color: transparent;
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-editorial);
+  transition:
+    width var(--duration-short) var(--ease-editorial),
+    background-color var(--duration-short) var(--ease-editorial),
+    border-color var(--duration-short) var(--ease-editorial);
+}
+
+.dot:hover {
+  background-color: var(--color-navy-tint);
 }
 
 .dotActive {
+  width: var(--space-6);
   background-color: var(--color-navy);
+}
+
+.progressTrack {
+  width: 100%;
+  height: 2px;
+  background-color: var(--color-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.progressFill {
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-navy);
+  transform-origin: left center;
+}
+
+.progressPaused {
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-line-strong);
+  opacity: 0.45;
+}
+
+.pauseStatus {
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+  margin-left: var(--space-1);
 }
 
 .actions {

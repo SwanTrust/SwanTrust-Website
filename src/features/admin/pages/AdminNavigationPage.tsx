@@ -14,6 +14,7 @@ import styles from './AdminPages.module.css';
 
 const SECTION_TARGET_OPTIONS: Array<{ value: SectionId; label: string }> = [
   { value: 'hero', label: 'Hero' },
+  { value: 'moments', label: 'Moments of Care' },
   { value: 'stats', label: 'Impact Stats' },
   { value: 'about', label: 'About, Mission & Vision' },
   { value: 'founders', label: 'Founders' },
@@ -228,6 +229,43 @@ export function AdminNavigationPage() {
               </div>
             );
           })}
+
+          {sections
+            .filter((sec) => !sectionOrder.includes(sec.id))
+            .map((config) => (
+              <div key={config.id} className={styles.checkRow}>
+                <div className={styles.checkMeta}>
+                  <Text as="span" size="sm" weight="semibold" measure={false}>
+                    {config.label}
+                  </Text>
+                  <Tag tone={config.visible ? 'leaf' : 'neutral'} size="sm">
+                    {config.visible ? 'Visible' : 'Hidden'}
+                  </Tag>
+                </div>
+                <div className={styles.row}>
+                  <Switch
+                    checked={config.visible}
+                    aria-describedby={undefined}
+                    label="Visible"
+                    onCheckedChange={(visible) =>
+                      updateDraft(
+                        (cur) => ({
+                          ...cur,
+                          sectionOrder:
+                            visible && !cur.sectionOrder.includes(config.id)
+                              ? [...cur.sectionOrder, config.id]
+                              : cur.sectionOrder,
+                          sections: cur.sections.map((s) =>
+                            s.id === config.id ? { ...s, visible } : s,
+                          ),
+                        }),
+                        config.id,
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            ))}
         </div>
       </EditorSection>
     </EditorPage>

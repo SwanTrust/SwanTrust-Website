@@ -31,6 +31,7 @@ export function Testimonials({ sectionContent, testimonials }: TestimonialsProps
               <Text as="span" size="base" weight="semibold" tone="default" measure={false}>
                 {item.attribution}
               </Text>
+              {item.context ? <span className={styles.attrRule} aria-hidden="true" /> : null}
               <span className={styles.context}>{item.context}</span>
             </figcaption>
           </figure>
@@ -42,7 +43,7 @@ export function Testimonials({ sectionContent, testimonials }: TestimonialsProps
   return (
     <Section
       id="testimonials"
-      surface="mist"
+      surface="paper"
       rhythm="spacious"
       borderBottom
       ariaLabelledBy="testimonials-heading"

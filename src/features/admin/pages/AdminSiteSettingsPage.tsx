@@ -89,11 +89,11 @@ export function AdminSiteSettingsPage() {
 
           <Field
             label="WhatsApp enquiry number (with country code)"
-            hint="Stored with country code and no + sign (e.g. 918309841129)."
+            hint="Stored with country code and no + sign (e.g. 917995979999)."
             error={!whatsappValid ? 'Must start with 91 followed by 10 digits (6-9).' : undefined}
             required
           >
-            <div className={styles.row}>
+            <div className={styles.whatsappTestRow}>
               <TextInput
                 value={settings.whatsappNumber}
                 onChange={(e) =>

@@ -30,11 +30,22 @@
 }
 
 .imageWrap {
-  transition: border-color var(--duration-fast) var(--ease-editorial);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-short) var(--ease-editorial),
+    box-shadow var(--duration-short) var(--ease-editorial),
+    transform var(--duration-short) var(--ease-editorial);
+}
+
+.tileBtn:hover .imageWrap,
+.tileBtn:focus-visible .imageWrap {
+  border-color: var(--color-brand);
 }
 
 .tileBtn:hover .imageWrap {
-  border-color: var(--color-sky);
+  transform: translateY(var(--hover-lift));
+  box-shadow: var(--shadow-md);
 }
 
 .tileMeta {
@@ -50,20 +61,22 @@
   gap: var(--space-2);
 }
 
-.emptyGrid {
+.emptyState {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-6);
-  margin-top: var(--space-4);
+  padding-top: var(--space-8);
+  border-top: var(--border-thin) solid var(--color-line);
 }
 
-.emptyBox {
+.emptyCopy {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
+  gap: var(--space-2);
+}
+
+.emptyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6);
 }
 
 @media (max-width: 900px) {
@@ -81,5 +94,11 @@
   .tileWide,
   .tileStandard {
     grid-column: span 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tileBtn:hover .imageWrap {
+    transform: none;
   }
 }

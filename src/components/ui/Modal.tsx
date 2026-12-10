@@ -3,7 +3,12 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { modalOverlayVariants, modalPanelVariants, useEditorialMotion } from '@/lib/motion';
+import {
+  modalOverlayVariants,
+  modalPanelVariants,
+  reducedFadeOverlayVariants,
+  useEditorialMotion,
+} from '@/lib/motion';
 import { Heading } from './Heading';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
@@ -19,6 +24,7 @@ export interface ModalProps {
   size?: ModalSize;
   closeOnBackdrop?: boolean;
   hideHeader?: boolean;
+  stacked?: boolean;
   children: ReactNode;
 }
 
@@ -40,6 +46,7 @@ export function Modal({
   size = 'md',
   closeOnBackdrop = true,
   hideHeader = false,
+  stacked = false,
   children,
 }: ModalProps) {
   const titleId = useId();
@@ -97,8 +104,8 @@ export function Modal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          className={styles.overlay}
-          variants={prefersReducedMotion ? undefined : modalOverlayVariants}
+          className={cn(styles.overlay, stacked && styles.overlayStacked)}
+          variants={prefersReducedMotion ? reducedFadeOverlayVariants : modalOverlayVariants}
           initial="hidden"
           animate="visible"
           exit="exit"
@@ -115,7 +122,7 @@ export function Modal({
             aria-labelledby={titleId}
             aria-describedby={description ? descriptionId : undefined}
             tabIndex={-1}
-            variants={prefersReducedMotion ? undefined : modalPanelVariants}
+            variants={prefersReducedMotion ? reducedFadeOverlayVariants : modalPanelVariants}
             className={cn(styles.panel, SIZE_CLASS[size])}
           >
             {hideHeader ? (

@@ -1,19 +1,44 @@
-import { useReducedMotion, type Transition, type Variants } from 'framer-motion';
+import { useReducedMotionConfig, type Transition, type Variants } from 'framer-motion';
 
 export const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const MOTION_DURATION = {
-  fast: 0.2,
-  base: 0.48,
-  slow: 0.6,
+  short: 0.4,
+  medium: 0.54,
+  long: 0.82,
+  fast: 0.4,
+  base: 0.54,
+  slow: 0.82,
+  word: 0.58,
+  curtain: 0.78,
+  timeline: 0.88,
+  sheet: 0.58,
+  bgShift: 0.65,
+  reducedFade: 0.2,
   instant: 0.01,
+} as const;
+
+export const SHEET_STACK_MOTION = {
+  pageScale: 0.94,
+  pageOffsetY: 14,
+  swipeThresholdPx: 110,
+  swipeVelocityThreshold: 0.5,
+} as const;
+
+export const MOTION_STAGGER = {
+  heroWords: 0.09,
+  gallery: 0.07,
+  default: 0.08,
 } as const;
 
 export const MOTION_DISTANCE = {
   subtle: 12,
-  reveal: 14,
+  reveal: 16,
   overlay: 16,
+  heroParallax: 26,
 } as const;
+
+export const OUTREACH_LOOP_SECONDS = 34;
 
 export const EDITORIAL_TRANSITION: Transition = {
   duration: MOTION_DURATION.base,
@@ -23,6 +48,11 @@ export const EDITORIAL_TRANSITION: Transition = {
 export const REVEAL_VIEWPORT = {
   once: true,
   amount: 0.16,
+} as const;
+
+export const REDUCED_REVEAL_VIEWPORT = {
+  once: true,
+  amount: 'some',
 } as const;
 
 export type RevealDirection = 'up' | 'down' | 'left' | 'right' | 'none';
@@ -49,8 +79,13 @@ export function createRevealVariants(
 ): Variants {
   if (reducedMotion) {
     return {
-      hidden: { opacity: 1, x: 0, y: 0 },
-      visible: { opacity: 1, x: 0, y: 0, transition: { duration: MOTION_DURATION.instant } },
+      hidden: { opacity: 0, x: 0, y: 0 },
+      visible: {
+        opacity: 1,
+        x: 0,
+        y: 0,
+        transition: { duration: MOTION_DURATION.reducedFade, ease: EDITORIAL_EASE },
+      },
     };
   }
   const offset = getDirectionalOffset(direction, MOTION_DISTANCE.reveal);
@@ -87,6 +122,18 @@ export const modalOverlayVariants: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { duration: MOTION_DURATION.fast, ease: EDITORIAL_EASE } },
   exit: { opacity: 0, transition: { duration: MOTION_DURATION.fast, ease: EDITORIAL_EASE } },
+};
+
+export const reducedFadeOverlayVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { duration: MOTION_DURATION.reducedFade, ease: EDITORIAL_EASE },
+  },
+  exit: {
+    opacity: 0,
+    transition: { duration: MOTION_DURATION.reducedFade, ease: EDITORIAL_EASE },
+  },
 };
 
 export const modalPanelVariants: Variants = {
@@ -133,12 +180,31 @@ export const adminRouteVariants: Variants = {
   },
 };
 
+export interface InteractiveMotionProps {
+  whileHover?: { y?: number; scale?: number };
+  whileTap?: { y?: number; scale?: number };
+  transition: Transition;
+}
+
+export function createInteractiveMotion(reducedMotion = false): InteractiveMotionProps {
+  if (reducedMotion) {
+    return {
+      transition: { duration: MOTION_DURATION.instant },
+    };
+  }
+  return {
+    whileHover: { y: -4 },
+    whileTap: { y: 0, scale: 0.99 },
+    transition: { duration: MOTION_DURATION.short, ease: EDITORIAL_EASE },
+  };
+}
+
 export function useEditorialMotion() {
-  const prefersReducedMotion = Boolean(useReducedMotion());
+  const prefersReducedMotion = Boolean(useReducedMotionConfig());
 
   return {
     prefersReducedMotion,
-    transition: (duration: number = MOTION_DURATION.base, delay = 0): Transition =>
+    transition: (duration: number = MOTION_DURATION.medium, delay = 0): Transition =>
       prefersReducedMotion
         ? { duration: MOTION_DURATION.instant }
         : { duration, delay, ease: EDITORIAL_EASE },
@@ -146,5 +212,6 @@ export function useEditorialMotion() {
       createRevealVariants(direction, delay, prefersReducedMotion),
     staggerVariants: (staggerSeconds = 0.08): Variants =>
       createStaggerVariants(staggerSeconds, prefersReducedMotion),
+    interactiveProps: createInteractiveMotion(prefersReducedMotion),
   };
 }

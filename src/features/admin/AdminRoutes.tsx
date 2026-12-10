@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { adminRouteVariants, useEditorialMotion } from '@/lib/motion';
+import { adminRouteVariants, reducedFadeOverlayVariants, useEditorialMotion } from '@/lib/motion';
 import { AdminAboutPage } from './pages/AdminAboutPage';
 import { AdminCampsPage } from './pages/AdminCampsPage';
 import { AdminContactSeoPage } from './pages/AdminContactSeoPage';
@@ -10,6 +10,7 @@ import { AdminGalleryPage } from './pages/AdminGalleryPage';
 import { AdminGetInvolvedPage } from './pages/AdminGetInvolvedPage';
 import { AdminHeroPage } from './pages/AdminHeroPage';
 import { AdminMediaPage } from './pages/AdminMediaPage';
+import { AdminMomentsPage } from './pages/AdminMomentsPage';
 import { AdminNavigationPage } from './pages/AdminNavigationPage';
 import { AdminOutreachPage } from './pages/AdminOutreachPage';
 import { AdminOverviewPage } from './pages/AdminOverviewPage';
@@ -27,9 +28,9 @@ export function AdminRoutes() {
     <AnimatePresence mode="wait">
       <motion.div
         key={location.pathname}
-        variants={prefersReducedMotion ? undefined : adminRouteVariants}
-        initial="initial"
-        animate="animate"
+        variants={prefersReducedMotion ? reducedFadeOverlayVariants : adminRouteVariants}
+        initial={prefersReducedMotion ? 'hidden' : 'initial'}
+        animate={prefersReducedMotion ? 'visible' : 'animate'}
         exit="exit"
       >
         <Routes location={location}>
@@ -38,6 +39,7 @@ export function AdminRoutes() {
           <Route path="theme" element={<AdminThemePage />} />
           <Route path="navigation" element={<AdminNavigationPage />} />
           <Route path="hero" element={<AdminHeroPage />} />
+          <Route path="moments" element={<AdminMomentsPage />} />
           <Route path="stats" element={<AdminStatsPage />} />
           <Route path="about" element={<AdminAboutPage />} />
           <Route path="founders" element={<AdminFoundersPage />} />

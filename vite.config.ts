@@ -17,7 +17,7 @@ function preloadCriticalFontsPlugin(): Plugin {
         (fileName) =>
           fileName.endsWith('.woff2') &&
           (fileName.includes('fraunces-latin-opsz-normal') ||
-            fileName.includes('public-sans-latin-wght-normal')),
+            fileName.includes('inter-latin-wght-normal')),
       );
       if (criticalFonts.length === 0) {
         return html;

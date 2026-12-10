@@ -4,7 +4,7 @@
   font-optical-sizing: auto;
   font-weight: 600;
   line-height: var(--leading-tight);
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .headingDisplay {
@@ -36,14 +36,17 @@
 
 .textSm {
   font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
 .textBase {
   font-size: var(--text-base);
+  line-height: var(--leading-normal);
 }
 
 .textLg {
   font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
 }
 
 .measure {
@@ -75,9 +78,9 @@
 }
 
 .toneLeaf {
-  color: var(--color-leaf-ink);
+  color: var(--color-dark-gold);
 }
 
 .toneInverse {
-  color: var(--color-surface);
+  color: var(--color-dark-text);
 }

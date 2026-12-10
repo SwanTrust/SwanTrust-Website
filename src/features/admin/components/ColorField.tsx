@@ -69,7 +69,7 @@ export function ColorField({
         />
         {ratio !== null ? (
           <Tag tone={passesAa ? 'leaf' : 'warning'} size="sm">
-            {ratio.toFixed(1)}:1 {passesAa ? 'AA' : 'Low'}
+            {ratio.toFixed(1)}:1 {passesAa ? 'AA' : 'Low contrast'}
           </Tag>
         ) : null}
       </div>
