@@ -1,6 +1,6 @@
 {
   "version": 9,
-  "updatedAt": "2026-07-05T12:00:00.000Z",
+  "updatedAt": "2026-12-10T17:55:00.404Z",
   "settings": {
     "trustName": "SWAN Public Health Awareness and Research Trust",
     "shortName": "SWAN Trust",
@@ -30,16 +30,16 @@
   "theme": {
     "ink": "#3A4258",
     "navy": "#0B2D6B",
-    "midnight": "#081A3D",
     "leaf": "#E0B341",
-    "darkGold": "#8A6A12",
     "sky": "#081A3D",
-    "ctaText": "#F7F3EA",
-    "ctaHoverBg": "#E0B341",
-    "ctaHoverText": "#081A3D",
     "mist": "#EFE5CF",
     "paper": "#F7F3EA",
     "line": "#D8CEB8",
+    "midnight": "#081A3D",
+    "darkGold": "#8A6A12",
+    "ctaText": "#F7F3EA",
+    "ctaHoverBg": "#E0B341",
+    "ctaHoverText": "#081A3D",
     "headingFont": "fraunces",
     "bodyFont": "inter"
   },
@@ -558,7 +558,7 @@
       "attribution": "Village resident",
       "context": "Manthena medical camp (5 July 2026)",
       "campRefId": "camp-manthena",
-      "isSample": true,
+      "isSample": false,
       "consentNote": "Sample placeholder entry: replace with consented villager quote before final release."
     }
   ],
