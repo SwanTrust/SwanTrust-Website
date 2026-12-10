@@ -339,6 +339,12 @@ const LEGACY_CAMP_IMAGE_MAP: Record<string, string> = {
   '/images/camps/penamanuru-upcoming.jpg': '/images/gallery/zphs penamaluru.jpeg',
 };
 
+function isPlaceholderZeroPhone(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const digits = value.replace(/\D/g, '');
+  return digits.length === 0 || /^0+$/.test(digits) || /^910+$/.test(digits);
+}
+
 function fixPenamaluruSpelling(text: string): string {
   return text.replace(/Penamanuru/g, 'Penamaluru').replace(/penamanuru/g, 'penamaluru');
 }
@@ -435,10 +441,18 @@ export function parseAndMigrateContent(raw: unknown): ContentParseResult {
   }
 
   const versionNum = typeof raw.version === 'number' ? raw.version : 0;
-  const needsMigration = versionNum < CONTENT_SCHEMA_VERSION;
+  let needsMigration = versionNum < CONTENT_SCHEMA_VERSION;
   const mergedSettings = mergeRecord(DEFAULT_SITE_CONTENT.settings, raw.settings);
-  if (versionNum < 6 && mergedSettings.whatsappNumber === '918309841129') {
+  if (isPlaceholderZeroPhone(mergedSettings.phone)) {
+    mergedSettings.phone = DEFAULT_SITE_CONTENT.settings.phone;
+    needsMigration = true;
+  }
+  if (
+    isPlaceholderZeroPhone(mergedSettings.whatsappNumber) ||
+    (versionNum < 6 && mergedSettings.whatsappNumber === '918309841129')
+  ) {
     mergedSettings.whatsappNumber = DEFAULT_SITE_CONTENT.settings.whatsappNumber;
+    needsMigration = true;
   }
 
   let migratedOrder = migrateSectionOrder(raw.sectionOrder, raw.sections);

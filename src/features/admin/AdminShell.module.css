@@ -47,25 +47,6 @@
   justify-items: stretch;
 }
 
-.honestNotice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-mist);
-  border: var(--border-thin) solid var(--color-line);
-  color: var(--color-ink-muted);
-}
-
-.backPublicLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-sky-ink);
-}
-
 .shell {
   min-height: 100vh;
   display: grid;

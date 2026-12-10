@@ -1,6 +1,11 @@
 export function isValidPhoneNumber(value: string): boolean {
   const digits = value.replace(/\D/g, '');
-  return digits.length >= 10 && digits.length <= 13;
+  return (
+    digits.length >= 10 &&
+    digits.length <= 13 &&
+    !/^0+$/.test(digits) &&
+    !/^910+$/.test(digits)
+  );
 }
 
 export function isValidHexColor(value: string): boolean {

@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Info, Lock } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { Button, Field, Heading, Icon, SmartImage, Tag, Text, TextInput } from '@/components/ui';
+import { Lock } from 'lucide-react';
+import { Button, Field, Heading, SmartImage, Tag, TextInput } from '@/components/ui';
 import type { ImageAsset } from '@/content/schema';
 import styles from '../AdminShell.module.css';
 import { getLockoutStatus, verifyAdminPasscode } from './adminAuth';
@@ -85,15 +84,11 @@ export function AdminPasscodeGate({
           <Heading as="h1" size="2xl" tone="navy">
             {trustName}
           </Heading>
-          <Text size="sm" tone="muted">
-            Enter the workspace passcode to edit draft content, upload media, and publish updates.
-          </Text>
         </div>
 
         <form className={styles.gateForm} onSubmit={(e) => void handleSubmit(e)}>
           <Field
             label="Admin passcode"
-            hint="Demo default is defined in VITE_ADMIN_PASSCODE (.env.example)."
             error={lockout.isLocked ? `Locked for ${formatRemaining(lockout.remainingMs)}.` : error}
             required
           >
@@ -114,19 +109,6 @@ export function AdminPasscodeGate({
             Unlock workspace
           </Button>
         </form>
-
-        <div className={styles.honestNotice} role="note">
-          <Icon icon={Info} size="sm" />
-          <Text size="xs" tone="muted" measure={false}>
-            Notice: This passcode gate uses client-side SHA-256 and sessionStorage as a convenience
-            for a front-end-only demo, not real server-side security.
-          </Text>
-        </div>
-
-        <Link to="/" className={styles.backPublicLink}>
-          <Icon icon={ArrowLeft} size="xs" />
-          <span>Return to public website</span>
-        </Link>
       </div>
     </div>
   );

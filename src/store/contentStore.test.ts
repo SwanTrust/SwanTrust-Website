@@ -91,6 +91,22 @@ describe('parseAndMigrateContent (Zod schema + migration fallback)', () => {
     expect(migrated.content.sections.find((s) => s.id === 'moments')?.visible).toBe(true);
   });
 
+  it('replaces placeholder all-zero phone and whatsappNumber with 7995979999 defaults', () => {
+    const withZeros = {
+      ...DEFAULT_SITE_CONTENT,
+      settings: {
+        ...DEFAULT_SITE_CONTENT.settings,
+        phone: '0000000000',
+        whatsappNumber: '910000000000',
+      },
+    };
+    const migrated = parseAndMigrateContent(withZeros);
+    expect(migrated.usedFallback).toBe(false);
+    expect(migrated.migrated).toBe(true);
+    expect(migrated.content.settings.phone).toBe('7995979999');
+    expect(migrated.content.settings.whatsappNumber).toBe('917995979999');
+  });
+
   it('falls back safely to defaults on corrupt or invalid input', () => {
     expect(parseAndMigrateContent(null).usedFallback).toBe(true);
     expect(parseAndMigrateContent('corrupt-string').usedFallback).toBe(true);
