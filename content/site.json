@@ -1,6 +1,6 @@
 {
   "version": 9,
-  "updatedAt": "2026-12-10T17:55:00.404Z",
+  "updatedAt": "2026-12-10T18:48:17.733Z",
   "settings": {
     "trustName": "SWAN Public Health Awareness and Research Trust",
     "shortName": "SWAN Trust",
@@ -168,7 +168,7 @@
     }
   ],
   "hero": {
-    "headline": "SWAN Public Health Awareness and Research Trust",
+    "headline": "SWAN Public Awareness and Research Trust",
     "subheadline": "A non-profit charitable trust in Vijayawada bringing free medical consultations, preventive health awareness, and timely humanitarian relief to communities in need.",
     "primaryCtaLabel": "Our Medical Camps",
     "primaryCtaTarget": "camps",
