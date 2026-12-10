@@ -4,8 +4,10 @@ import {
   BookOpen,
   FileText,
   Handshake,
+  History,
   Image as ImageIcon,
   Images,
+  KeyRound,
   LayoutDashboard,
   ListOrdered,
   MessageSquareQuote,
@@ -158,8 +160,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
   {
-    groupLabel: 'Data',
-    items: [{ to: '/admin/data', label: 'Data Tools & Security', icon: Archive }],
+    groupLabel: 'Publishing & Data',
+    items: [
+      { to: '/admin/history', label: 'Version History', icon: History },
+      { to: '/admin/publishing', label: 'Publishing Access', icon: KeyRound },
+      { to: '/admin/data', label: 'Data Tools', icon: Archive },
+    ],
   },
 ];
 
@@ -181,7 +187,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/admin/contact-seo': 'Contact, Footer & SEO',
   '/admin/gallery': 'Photo Gallery',
   '/admin/media': 'Media Library',
-  '/admin/data': 'Data Tools & Security',
+  '/admin/history': 'Version History',
+  '/admin/publishing': 'Publishing Access',
+  '/admin/data': 'Data Tools',
 };
 
 export function getAdminBreadcrumb(pathname: string): string {

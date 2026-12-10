@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { CONTENT_SCHEMA_VERSION, DEFAULT_SITE_CONTENT } from '@/content/defaults';
+import { CONTENT_SCHEMA_VERSION } from '@/content/defaults';
+import { PUBLISHED_SITE_CONTENT } from '@/content/published';
 import type { SectionId, SiteContent } from '@/content/schema';
 import { parseAndMigrateContent } from '@/content/zodSchema';
 import {
@@ -11,14 +12,13 @@ import {
 import {
   clearAllContentStorage,
   clearDraftStorage,
+  loadDraftBaseContent,
   loadDraftContent,
   loadPublishedContent,
   loadSectionEdits,
-  loadSnapshots,
-  MAX_SNAPSHOTS,
   safeWriteJson,
+  saveDraftBaseContent,
   STORAGE_KEYS,
-  type ContentSnapshot,
 } from '@/lib/storage';
 
 export interface ExportBundle {
@@ -26,6 +26,7 @@ export interface ExportBundle {
   schemaVersion: number;
   exportedAt: string;
   content: SiteContent;
+  liveContent?: SiteContent;
   embeddedImages?: Record<string, EmbeddedImagePayload>;
 }
 
@@ -46,18 +47,27 @@ export type ImportParseOutcome =
     }
   | { ok: false; error: string };
 
+export interface RemoteLiveConflict {
+  liveContent: SiteContent;
+  liveSha: string;
+}
+
 interface ContentStoreState {
   published: SiteContent;
   draft: SiteContent;
-  snapshots: ContentSnapshot[];
+  draftBase: SiteContent;
+  remoteLiveConflict: RemoteLiveConflict | null;
   sectionEditedAt: Partial<Record<SectionId, string>>;
   hasUnsavedChanges: boolean;
   storageError: string | null;
   clearStorageError: () => void;
   updateDraft: (updater: (current: SiteContent) => SiteContent, touchedSection?: SectionId) => void;
-  publishDraft: (note?: string) => { ok: boolean; error?: string };
+  applyPublishedContent: (nextContent: SiteContent) => void;
+  syncLiveFromGitHub: (liveContent: SiteContent, liveSha: string) => void;
+  keepMyDraftOnConflict: () => void;
+  loadLiveIntoDraft: () => void;
   discardDraft: () => void;
-  restoreSnapshot: (snapshotId: string) => boolean;
+  resetToLive: (liveContent?: SiteContent) => void;
   resetToDefaults: () => void;
   buildExportJson: (includeImages: boolean) => Promise<string>;
   validateImportPayload: (rawJson: string) => ImportParseOutcome;
@@ -80,11 +90,13 @@ function areEqualContent(a: SiteContent, b: SiteContent): boolean {
 
 const initialPublished = loadPublishedContent();
 const initialDraft = loadDraftContent(initialPublished);
+const initialDraftBase = loadDraftBaseContent(initialPublished);
 
 export const useContentStore = create<ContentStoreState>((set, get) => ({
   published: initialPublished,
   draft: initialDraft,
-  snapshots: loadSnapshots(),
+  draftBase: initialDraftBase,
+  remoteLiveConflict: null,
   sectionEditedAt: loadSectionEdits(),
   hasUnsavedChanges: !areEqualContent(initialDraft, initialPublished),
   storageError: null,
@@ -93,12 +105,17 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
 
   updateDraft: (updater, touchedSection) => {
     const current = get().draft;
+    const hadDraftBefore = get().hasUnsavedChanges;
     const updated = updater(current);
     const now = new Date().toISOString();
     const stamped: SiteContent = {
       ...updated,
       updatedAt: now,
     };
+
+    if (!hadDraftBefore) {
+      saveDraftBaseContent(get().published);
+    }
 
     const writeDraft = safeWriteJson(STORAGE_KEYS.draft, stamped);
     const nextEdits = touchedSection
@@ -111,45 +128,86 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
 
     set({
       draft: stamped,
+      draftBase: hadDraftBefore ? get().draftBase : get().published,
       sectionEditedAt: nextEdits,
       hasUnsavedChanges: !areEqualContent(stamped, get().published),
       storageError: writeDraft.ok ? null : writeDraft.error,
     });
   },
 
-  publishDraft: (note = 'Published update') => {
-    const { draft, published, snapshots } = get();
-    const parsed = parseAndMigrateContent(draft);
-    if (parsed.usedFallback) {
-      return { ok: false, error: 'Draft failed schema validation and cannot be published.' };
-    }
-
-    const now = new Date().toISOString();
-    const toPublish: SiteContent = { ...parsed.content, updatedAt: now };
-    const publishWrite = safeWriteJson(STORAGE_KEYS.published, toPublish);
-    if (!publishWrite.ok) {
-      set({ storageError: publishWrite.error });
-      return { ok: false, error: publishWrite.error };
-    }
-
-    const snapshot: ContentSnapshot = {
-      id: `snap-${String(Date.now())}`,
-      publishedAt: now,
-      note,
-      content: published,
-    };
-    const nextSnapshots = [snapshot, ...snapshots].slice(0, MAX_SNAPSHOTS);
-    const snapWrite = safeWriteJson(STORAGE_KEYS.snapshots, nextSnapshots);
+  applyPublishedContent: (nextContent) => {
     clearDraftStorage();
+    set({
+      published: nextContent,
+      draft: nextContent,
+      draftBase: nextContent,
+      remoteLiveConflict: null,
+      hasUnsavedChanges: false,
+      storageError: null,
+    });
+  },
+
+  syncLiveFromGitHub: (liveContent, liveSha) => {
+    const { hasUnsavedChanges, draft, draftBase } = get();
+    if (!hasUnsavedChanges) {
+      set({
+        published: liveContent,
+        draft: liveContent,
+        draftBase: liveContent,
+        remoteLiveConflict: null,
+        hasUnsavedChanges: false,
+      });
+      return;
+    }
+
+    if (areEqualContent(liveContent, draft)) {
+      clearDraftStorage();
+      set({
+        published: liveContent,
+        draft: liveContent,
+        draftBase: liveContent,
+        remoteLiveConflict: null,
+        hasUnsavedChanges: false,
+      });
+      return;
+    }
+
+    if (!areEqualContent(liveContent, draftBase)) {
+      set({
+        published: liveContent,
+        remoteLiveConflict: { liveContent, liveSha },
+        hasUnsavedChanges: true,
+      });
+      return;
+    }
 
     set({
-      published: toPublish,
-      draft: toPublish,
-      snapshots: nextSnapshots,
-      hasUnsavedChanges: false,
-      storageError: snapWrite.ok ? null : snapWrite.error,
+      published: liveContent,
+      hasUnsavedChanges: !areEqualContent(draft, liveContent),
     });
-    return { ok: true };
+  },
+
+  keepMyDraftOnConflict: () => {
+    const conflict = get().remoteLiveConflict;
+    if (!conflict) return;
+    saveDraftBaseContent(conflict.liveContent);
+    set({
+      draftBase: conflict.liveContent,
+      remoteLiveConflict: null,
+    });
+  },
+
+  loadLiveIntoDraft: () => {
+    const live = get().remoteLiveConflict?.liveContent ?? get().published;
+    clearDraftStorage();
+    set({
+      published: live,
+      draft: live,
+      draftBase: live,
+      remoteLiveConflict: null,
+      hasUnsavedChanges: false,
+      storageError: null,
+    });
   },
 
   discardDraft: () => {
@@ -157,35 +215,33 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
     const currentPublished = get().published;
     set({
       draft: currentPublished,
+      draftBase: currentPublished,
+      remoteLiveConflict: null,
       hasUnsavedChanges: false,
       storageError: null,
     });
   },
 
-  restoreSnapshot: (snapshotId) => {
-    const target = get().snapshots.find((item) => item.id === snapshotId);
-    if (!target) {
-      return false;
-    }
-    const restored: SiteContent = {
-      ...target.content,
-      updatedAt: new Date().toISOString(),
-    };
-    const writeDraft = safeWriteJson(STORAGE_KEYS.draft, restored);
+  resetToLive: (liveContent) => {
+    const target = liveContent ?? get().published;
+    clearDraftStorage();
     set({
-      draft: restored,
-      hasUnsavedChanges: !areEqualContent(restored, get().published),
-      storageError: writeDraft.ok ? null : writeDraft.error,
+      published: target,
+      draft: target,
+      draftBase: target,
+      remoteLiveConflict: null,
+      hasUnsavedChanges: false,
+      storageError: null,
     });
-    return true;
   },
 
   resetToDefaults: () => {
     clearAllContentStorage();
     set({
-      published: DEFAULT_SITE_CONTENT,
-      draft: DEFAULT_SITE_CONTENT,
-      snapshots: [],
+      published: PUBLISHED_SITE_CONTENT,
+      draft: PUBLISHED_SITE_CONTENT,
+      draftBase: PUBLISHED_SITE_CONTENT,
+      remoteLiveConflict: null,
       sectionEditedAt: {},
       hasUnsavedChanges: false,
       storageError: null,
@@ -198,6 +254,7 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
       schemaVersion: CONTENT_SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       content: get().draft,
+      liveContent: get().published,
     };
     if (includeImages) {
       bundle.embeddedImages = await exportAllStoredImages();
@@ -262,6 +319,9 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
         ...bundle.content,
         updatedAt: new Date().toISOString(),
       };
+      if (!get().hasUnsavedChanges) {
+        saveDraftBaseContent(get().published);
+      }
       const writeDraft = safeWriteJson(STORAGE_KEYS.draft, nextContent);
       if (!writeDraft.ok) {
         set({ storageError: writeDraft.error });
@@ -269,6 +329,7 @@ export const useContentStore = create<ContentStoreState>((set, get) => ({
       }
       set({
         draft: nextContent,
+        draftBase: get().hasUnsavedChanges ? get().draftBase : get().published,
         hasUnsavedChanges: !areEqualContent(nextContent, get().published),
         storageError: null,
       });

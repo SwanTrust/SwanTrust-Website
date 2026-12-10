@@ -1,132 +1,75 @@
 # SWAN Public Health Awareness and Research Trust
 
-Front-end-only public website and browser-based admin workspace for **SWAN Public Health Awareness and Research Trust** (Registration No. 123/2026), Patamata Lanka, Vijayawada - 520010, Andhra Pradesh, India.
+Public website and browser-based admin publishing workspace for **SWAN Public Health Awareness and Research Trust** (Registration No. 123/2026), Patamata Lanka, Vijayawada - 520010, Andhra Pradesh, India.
 
-## Features
+Live website: [https://swantrust.vercel.app](https://swantrust.vercel.app)
 
-- **Public Single-Page Site (`/#/`)**
-  - Sticky scroll-spy navbar with animated active underline and accessible mobile drawer.
-  - Asymmetric editorial hero with trust seal, registration tag, and animated three-arc swan-wing SVG motif.
-  - Impact ledger with animated `CountUp` figures and non-numeric relief statement.
-  - About, Mission, Vision, and alternating Founder/Trustee biography rows.
-  - Core Services (two-column hairline list), Medical Camps vertical timeline (newest-first, `"To be announced"` handling, multi-photo story modal), Community Outreach (two-tier typographic layout), Testimonials carousel (internal `isSample` flag hidden publicly), Field Gallery with Lightbox, and Get Involved prefill actions.
-  - Split Contact section with Google Maps search link (no iframe embeds), `tel:` link, and accessible WhatsApp enquiry form (`https://wa.me/...` with Indian mobile normalization, honeypot, live character counter, focus-to-error, and popup-blocked fallback).
-- **Client-Side Admin Workspace (`/#/admin`)**
-  - Lazy-loaded separate bundle (`AdminPage` chunk) behind a convenience passcode gate.
-  - Draft and Publish workflow with `beforeunload` guard, per-section unsaved indicators, debounced split live preview, and up to 10 published snapshots.
-  - Full editors for all 15 site/content/theme/navigation/media/data areas, including bulk gallery upload with client-side image compression and WCAG contrast checks.
+## How Publishing Works (100% Frontend)
 
-## Tech Choices
+There is no backend server, no `api/` folder, and no database. Everything runs in the browser using GitHub and Vercel:
 
-- **React 18 + Vite + TypeScript (strict)**: Fast builds, strict type safety, and code-splitting.
-- **React Router (`HashRouter`)**: Client-side routing without requiring server rewrite rules on static hosts.
-- **Zustand + Zod**: Lightweight state store with runtime schema validation, legacy migration, and safe fallback to defaults.
-- **IndexedDB (`idb-keyval`)**: Stores compressed uploaded images locally without hitting `localStorage` quota limits.
-- **Framer Motion + Lucide React + `@fontsource-variable`**: Restrained editorial transitions (`prefers-reduced-motion` aware), crisp line icons, and self-hosted variable fonts (no external network requests).
-- **Vitest + `axe-core` + Testing Library**: Automated unit tests and DOM accessibility verification.
+1. **Public site (`/#/`)**: Reads `content/site.json` and `public/uploads/` that are built into the site at deploy time. Every visitor sees the exact same website in every browser.
+2. **Admin workspace (`/#/admin`)**: Unlocks with a 6-digit PIN that decrypts a fine-grained GitHub key stored in the admin device's IndexedDB (`AES-GCM` + `PBKDF2` SHA-256, 310,000 iterations).
+3. **Drafts & uploads**: Edits stay autosaved locally in the admin browser (`localStorage`), and newly uploaded photos are compressed client-side (under 2 MB, full + thumbnail, EXIF-corrected, metadata stripped) in IndexedDB as `idb:<id>`.
+4. **Publish**: When the admin clicks **Publish changes**:
+   - The browser creates a `publish/YYYY-MM-DD-HHmm-<short id>` branch from `live`.
+   - It merges the latest `main` code into that branch.
+   - It uploads new `idb:` images (full + thumb) into `public/uploads/full/` and `public/uploads/thumb/`, rewrites keys to `upl:<id>.<ext>`, and commits `content/site.json`.
+   - Vercel automatically builds the `publish/...` branch and runs `npm run validate:content`.
+   - Only after the Vercel build passes (and `live` has not moved) does the browser fast-forward `live` to that commit, making the update live for all visitors.
 
-## Design System & Consistency Guide
+## Branch Roles
 
-All tokens, motion presets, and primitives live in [src/styles/tokens.css](src/styles/tokens.css), [src/lib/motion.ts](src/lib/motion.ts), and `src/components/ui/`, and can be inspected interactively at `/#/styleguide` during development (`npm run dev`).
+- `main`: Developer code only. Never edit `content/site.json` or `public/uploads/` by hand here.
+- `feature/...`: Developer work branches tested with Vercel preview builds before merging into `main`.
+- `publish/YYYY-MM-DD-HHmm-<short id>`: Automatic per-publish branch created by the admin console and tested by Vercel.
+- `live`: Production branch that visitors see on Vercel. Only updated by Publish, Restore, or Republish in `/#/admin`.
 
-- **Theme-Driven Colours (`tokens.css` & `AppProviders`)**
-  - Editable base CSS variables: `--color-ink`, `--color-navy`, `--color-leaf`, `--color-sky`, `--color-mist`, `--color-paper`, and `--color-line`.
-  - Contrast-safe derived tokens (`--color-ink-muted`, `--color-ink-subtle`, `--color-leaf-ink`, `--color-sky-ink`, `--color-navy-hover`, `--color-surface-subtle`, `--color-line-subtle`, `--color-line-strong`) are computed via `color-mix()` so updates in **Admin -> Theme & Fonts** propagate uniformly across the site while preserving WCAG AA contrast.
-- **Typography & Spacing**
-  - Self-hosted variable fonts: **Fraunces Variable** (`--font-display`, with optical sizing) for headings and **Public Sans Variable** (`--font-body`) for body copy (optional bundled alternatives: Lora Variable and Inter Variable).
-  - Fluid type scale (`--text-xs` through `--text-3xl`) using `clamp()`, body line-length cap (`--measure: 66ch`), `4/8px` spacing scale (`--space-1` through `--space-24`), strictly two border radii (`--radius-sm: 4px`, `--radius-md: 12px`), hairline dividers (`--border-thin: 1px`), and a restrained 3-step elevation scale (`--shadow-xs`, `--shadow-sm`, `--shadow-md`).
-- **Motion (`src/lib/motion.ts`)**
-  - Single easing curve (`cubic-bezier(0.22, 1, 0.36, 1)`) with `short` (`180ms`), `medium` (`420ms`), and `long` (`580ms`) durations, `14px` reveal travel (`--reveal-distance`), and `useEditorialMotion()` helpers (`revealVariants`, `staggerVariants`, `interactiveProps`) that automatically honor `prefers-reduced-motion`.
-- **Keeping New Sections Consistent**
-  - Always wrap public bands in `<Section>` + `<Container>` with alternating `surface` tones (`paper`, `mist`, `surface`) and `borderBottom` dividers, read all copy/media from `useResolvedSiteContent()`, render every image via `<SmartImage>` (preserving aspect ratios and neutral placeholders), never hardcode colours or fonts outside CSS custom properties, and run `npm run check:emoji`, `npm run lint`, `npm test`, and `npm run build` before finishing.
+## Go-Live Steps (One-Time Setup)
+
+1. Ensure the `live` branch exists on GitHub (`SwanTrust/SwanTrust-Website`), created from `main`.
+2. In **Vercel -> Project Settings -> Environments / Git -> Production Branch**, set the Production Branch to `live`.
+3. In **Vercel -> Project Settings -> Git**, confirm **Commit Status** and **deployment_status Events** are enabled, and **Require Verified Commits** is off.
+4. Create a fine-grained GitHub personal access token for the admin's device (see [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)).
+5. Open `https://swantrust.vercel.app/#/admin`, enter the key label, GitHub key, and a 6-digit PIN to set up the device.
 
 ## Scripts
 
 - `npm run dev` — Start the Vite development server.
-- `npm run build` — Run strict TypeScript type-checking (`tsc --noEmit`) and build production assets to `dist/`.
-- `npm run preview` — Serve the production `dist/` build locally for verification.
-- `npm test` — Run all Vitest unit and `axe-core` accessibility tests (`vitest run`).
+- `npm run validate:content` — Validate `content/site.json` against the Zod schema and verify all `upl:` / `/uploads/` files exist in `public/uploads/`.
+- `npm run build` — Run `npm run validate:content && tsc --noEmit && vite build`.
+- `npm run preview` — Serve the production `dist/` build locally.
+- `npm test` — Run all Vitest unit, publishing, vault, and `axe-core` accessibility tests.
 - `npm run lint` — Run ESLint across the codebase.
-- `npm run format` — Format files with Prettier.
-- `npm run format:check` — Verify Prettier formatting without modifying files.
+- `npm run format` / `npm run format:check` — Format or check files with Prettier.
 - `npm run check:emoji` — Scan `src/` and `docs/` and fail if any emoji is detected.
 
 ## Folder Map
 
 ```text
+content/
+  site.json                 Published website content read at build time
 docs/
-  PROJECT_BRIEF.md          Word-for-word project brief and design constraints
+  ADMIN_GUIDE.md            Plain-English guide for the trust admin
+  DEVELOPER_GUIDE.md        Developer workflow, rollback, and GitHub key guide
+  PROJECT_BRIEF.md          Project brief and constraints
 public/
-  images/
-    Trust Logo.jpeg         Existing Trust emblem
-    brand/                  Brand and hero image slot (see README.txt)
-    founders/               Founder portraits (see README.txt)
-    camps/                  Medical camp photographs (see README.txt)
-    gallery/                Community and relief gallery (see README.txt)
+  images/                   Static trust assets (logo, gallery)
+  uploads/full/             Published full-size images uploaded via Admin
+  uploads/thumb/            Published thumbnail images uploaded via Admin
 scripts/
-  check-emoji.mjs           Automated check enforcing the no-emoji rule
+  check-emoji.mjs           No-emoji enforcement check
+  validate-content.mjs      Build-time schema + uploads check for content/site.json
 src/
-  app/                      ErrorBoundary, AppProviders (theme, SEO, fonts), HashRouter
-  components/ui/            Reusable design-system primitives (Button, Modal, Lightbox, SmartImage, forms, etc.)
-  content/                  TypeScript schema, seeded defaults, and Zod validation/migration
-  features/
-    site/                   Public website sections and page composition
-    admin/                  Admin passcode gate, shell layout, live preview, and 15 content editors
-    styleguide/             Dev-only /#/styleguide primitive showcase
-  lib/                      Storage, IndexedDB image compression, WhatsApp helpers, repeater helpers, motion
-  store/                    Zustand content, preview context, and enquiry prefill stores
-  styles/                   CSS tokens (tokens.css) and global base rules (global.css)
+  config/publishing.ts      Repo, branch, timeout, and auto-lock defaults
+  content/                  TypeScript schema, defaults, Zod migration, published loader
+  features/admin/           Device setup, PIN unlock, 15 editors, Publish, History, Publishing Access
+  features/site/            Public single-page website sections
+  lib/                      GitHub API client, publishing engine, image pipeline, storage, WhatsApp
+  store/                    Zustand content and enquiry stores
 ```
 
-## Adding Images to `public/images/`
+## Guides
 
-Every image renders through `<SmartImage>`, which preserves aspect ratio and shows a neutral placeholder if a file is missing. To populate static photography, place files in `public/images/` using the expected paths below (or upload directly through `/#/admin`):
-
-- `public/images/Trust Logo.jpeg` (already present) or `public/images/brand/trust-logo.jpeg`
-- `public/images/brand/hero-community.jpg`
-- `public/images/founders/dr-swapna-sri-boppana.jpg`
-- `public/images/founders/mr-boppana-nageswara-rao.jpg`
-- `public/images/gallery/kodanda ramalayam.jpeg` (already present)
-- `public/images/gallery/manthena village.jpeg` (already present)
-- `public/images/gallery/zphs penamaluru.jpeg` (already present)
-- `public/images/gallery/flood relief.webp` (already present)
-- `public/images/gallery/school hygine.webp` (already present)
-- `public/images/gallery/hydration.webp` (already present)
-- `public/images/gallery/winter (1).webp` (already present)
-
-## Admin Passcode & Security Notice
-
-- The default demo passcode is set via `VITE_ADMIN_PASSCODE` in `.env` (see `.env.example`, defaulting to `swan2026`).
-- Passcodes are hashed with Web Crypto SHA-256 and checked client-side. Successful login stores a 4-hour session in `sessionStorage`, and 5 failed attempts trigger a 5-minute lockout in `localStorage`.
-- To change the passcode at runtime, open **Admin -> Data Tools & Security -> Change Admin Passcode** (stored as a SHA-256 hash in `localStorage`, with a reset option back to the `.env` default).
-- **Honest security note:** Because this project runs 100% in the browser with no backend server, the passcode gate is a convenience measure for a front-end-only demo and is not real server-side authentication.
-
-## How Admin Edits Are Stored
-
-- **Published site data**: `localStorage` key `swan.content.v1`, overlaid onto `src/content/defaults.ts` and validated with Zod on load.
-- **Unpublished draft**: `localStorage` key `swan.draft.v1` (autosaved as you edit; preserved across refreshes until published or discarded).
-- **Published snapshots**: `localStorage` key `swan.snapshots.v1` (last 10 published versions with timestamps for one-click restore into draft).
-- **Uploaded images**: IndexedDB store `swan-trust-media` (`images`), compressed client-side up to 1600px (WebP at 0.82 quality with JPEG fallback) and referenced as `idb:<id>`.
-
-## Backup and Restore
-
-1. Open **Admin -> Data Tools & Security**.
-2. Click **Download JSON backup** (enable **Include uploaded IndexedDB images as embedded data** to make the backup fully portable across browsers/devices).
-3. To restore on another browser or device, click **Import JSON backup**, review the validated summary modal, confirm import into draft, and click **Publish changes**.
-
-## Deployment Notes
-
-This project uses `HashRouter` (`/#/`, `/#/admin`) and `base: './'` in `vite.config.ts`, so built assets work from both root domains and subpath folders without server-side URL rewrites.
-
-- **Netlify**
-  - Build command: `npm run build`
-  - Publish directory: `dist`
-  - Optional: add `VITE_ADMIN_PASSCODE` in Site Environment Variables before building.
-- **Vercel**
-  - Framework preset: `Vite`
-  - Build command: `npm run build`
-  - Output directory: `dist`
-  - Optional: configure `VITE_ADMIN_PASSCODE` in Project Settings -> Environment Variables.
-- **GitHub Pages**
-  - Build `dist/` (`npm run build`) and deploy the `dist/` folder to your `gh-pages` branch (or GitHub Actions Pages workflow).
-  - Because `HashRouter` and `base: './'` are configured, `/images/...` paths and `/#/admin` routes resolve properly even under `https://<username>.github.io/<repo-name>/`.
+- Trust Admin Guide: [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md)
+- Developer Guide: [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)

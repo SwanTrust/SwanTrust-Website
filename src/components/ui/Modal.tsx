@@ -52,7 +52,12 @@ export function Modal({
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
   const { prefersReducedMotion } = useEditorialMotion();
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +67,9 @@ export function Modal({
 
     const panel = panelRef.current;
     const focusTimer = window.setTimeout(() => {
+      if (panel && panel.contains(document.activeElement)) {
+        return;
+      }
       const firstFocusable = panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
       (firstFocusable ?? panel)?.focus();
     }, 10);
@@ -69,7 +77,7 @@ export function Modal({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !panel) return;
@@ -98,7 +106,7 @@ export function Modal({
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
     };
-  }, [onClose, open]);
+  }, [open]);
 
   return createPortal(
     <AnimatePresence>

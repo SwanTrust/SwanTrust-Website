@@ -121,7 +121,7 @@ export function ImageField({
           </div>
         ) : null}
 
-        <Field label="Image path or key" hint="Public /images/... path or idb: key.">
+        <Field label="Image path or key" hint="Public /images/... path, upl: file, or idb: key.">
           <TextInput
             value={value.src}
             onChange={(event) => onChange({ ...value, src: event.target.value })}
