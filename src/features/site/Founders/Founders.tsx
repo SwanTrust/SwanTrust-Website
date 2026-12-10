@@ -4,9 +4,7 @@ import {
   Divider,
   Heading,
   Reveal,
-  RevealCurtain,
   Section,
-  SmartImage,
   Text,
 } from '@/components/ui';
 import type { FounderProfile, FoundersSectionContent } from '@/content/schema';
@@ -79,18 +77,6 @@ export function Founders({ sectionContent, founders }: FoundersProps) {
                   {index > 0 ? <Divider spacing="lg" /> : null}
                   <Reveal>
                     <article className={cn(styles.row, isReversed && styles.rowReversed)}>
-                      <div className={styles.mediaCol}>
-                        <RevealCurtain>
-                          <SmartImage
-                            src={founder.image.src}
-                            alt={founder.image.alt}
-                            size="thumb"
-                            aspectRatio="4 / 5"
-                            placeholderTitle={`${founder.name} portrait`}
-                          />
-                        </RevealCurtain>
-                      </div>
-
                       <div className={styles.contentCol}>
                         <div className={styles.identity}>
                           <Heading as="h3" size="2xl" tone={darkActive ? 'inverse' : 'navy'}>

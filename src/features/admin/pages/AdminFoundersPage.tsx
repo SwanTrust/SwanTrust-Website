@@ -9,7 +9,7 @@ import {
 } from '@/lib/repeater';
 import { isNonEmptyText } from '@/lib/validation';
 import { useContentStore } from '@/store/contentStore';
-import { EditorPage, EditorSection, ImageField, RepeaterList, RichTextLite } from '../components';
+import { EditorPage, EditorSection, RepeaterList, RichTextLite } from '../components';
 import styles from './AdminPages.module.css';
 
 export function AdminFoundersPage() {
@@ -24,7 +24,7 @@ export function AdminFoundersPage() {
   return (
     <EditorPage
       title="Founders & Trustees"
-      description="Edit leadership profiles, biographies, portraits, highlights, and vision pull quotes."
+      description="Edit leadership profiles, biographies, highlights, and vision pull quotes."
     >
       <EditorSection title="Section Header">
         <div className={styles.gridTwo}>
@@ -74,7 +74,6 @@ export function AdminFoundersPage() {
                 credentials: '',
                 bio: 'Short biography.',
                 highlights: [],
-                image: { src: '', alt: 'Portrait placeholder' },
               },
             ])
           }
@@ -178,15 +177,6 @@ export function AdminFoundersPage() {
                   }
                 />
               </Field>
-
-              <ImageField
-                label="Portrait photograph"
-                aspectRatio="4 / 5"
-                value={item.image}
-                onChange={(image) =>
-                  setFounders(updateArrayItemById(founders, item.id, (row) => ({ ...row, image })))
-                }
-              />
             </div>
           )}
         />

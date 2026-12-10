@@ -134,7 +134,6 @@ const founderProfileSchema = z.object({
   bio: z.string(),
   highlights: z.array(z.string()),
   visionQuote: z.string().optional(),
-  image: imageAssetSchema,
 });
 
 const serviceItemSchema = z.object({

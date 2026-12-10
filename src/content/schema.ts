@@ -158,7 +158,6 @@ export interface FounderProfile {
   bio: string;
   highlights: string[];
   visionQuote?: string;
-  image: ImageAsset;
 }
 
 export type ServiceCategory = 'medical' | 'awareness' | 'relief' | 'seasonal' | 'education';

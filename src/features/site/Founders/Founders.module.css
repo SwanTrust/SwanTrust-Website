@@ -18,11 +18,6 @@
   background-color: var(--color-gold);
 }
 
-.foundersSectionDark .mediaCol {
-  background-color: color-mix(in srgb, var(--color-navy) 45%, var(--color-midnight));
-  border-color: var(--color-dark-line);
-}
-
 .header {
   display: grid;
   gap: var(--space-3);
@@ -36,45 +31,19 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(210px, 290px) minmax(0, 1fr);
-  gap: var(--space-10);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-}
-
-.rowReversed {
-  grid-template-columns: minmax(0, 1fr) minmax(210px, 290px);
-}
-
-.rowReversed .mediaCol {
-  order: 2;
-}
-
-.rowReversed .contentCol {
-  order: 1;
-}
-
-.mediaCol {
-  width: 100%;
-  padding: var(--space-2);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-md);
-  background-color: var(--color-mist);
-  box-shadow: var(--shadow-sm);
-  transition:
-    transform var(--duration-short) var(--ease-editorial),
-    box-shadow var(--duration-short) var(--ease-editorial),
-    background-color 650ms var(--ease-editorial),
-    border-color 650ms var(--ease-editorial);
-}
-
-.mediaCol:hover {
-  transform: translateY(var(--hover-lift));
-  box-shadow: var(--shadow-md);
 }
 
 .contentCol {
   display: grid;
   gap: var(--space-4);
+  width: min(100%, 46rem);
+  justify-self: start;
+}
+
+.rowReversed .contentCol {
+  justify-self: end;
 }
 
 .identity {
@@ -138,40 +107,14 @@
   color: var(--color-gold);
 }
 
-@media (max-width: 920px) {
-  .row {
-    grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
-    gap: var(--space-8);
-  }
-
-  .rowReversed {
-    grid-template-columns: minmax(0, 1fr) minmax(190px, 240px);
-  }
-}
-
 @media (max-width: 760px) {
-  .row,
-  .rowReversed {
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
-  }
-
-  .rowReversed .mediaCol,
+  .contentCol,
   .rowReversed .contentCol {
-    order: initial;
-  }
-
-  .mediaCol {
-    max-width: 280px;
+    width: 100%;
+    justify-self: stretch;
   }
 
   .pullQuote {
     padding: var(--space-4) var(--space-5);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mediaCol:hover {
-    transform: none;
   }
 }

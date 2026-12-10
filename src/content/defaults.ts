@@ -234,10 +234,6 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       ],
       visionQuote:
         'To make healthcare, health education and humanitarian support accessible to every person, especially those who are underserved and in need.',
-      image: {
-        src: '/images/founders/dr-swapna-sri-boppana.jpg',
-        alt: 'Portrait of Dr. Swapna Sri Boppana, Chairperson and Director of SWAN Trust',
-      },
     },
     {
       id: 'founder-nageswara-rao',
@@ -250,10 +246,6 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         'Advocate for community-level education alongside preventive health',
         'Trustee guiding humanitarian relief and seasonal welfare drives',
       ],
-      image: {
-        src: '/images/founders/mr-boppana-nageswara-rao.jpg',
-        alt: 'Portrait of Mr. Boppana Nageswara Rao, Trustee and Philanthropist of SWAN Trust',
-      },
     },
   ],
   servicesSection: {

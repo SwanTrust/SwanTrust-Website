@@ -33,9 +33,6 @@ export function AdminMediaPage() {
     const keys = new Set<string>();
     if (draft.settings.logoImage.src) keys.add(draft.settings.logoImage.src);
     if (draft.seo.ogImage.src) keys.add(draft.seo.ogImage.src);
-    draft.founders.forEach((f) => {
-      if (f.image.src) keys.add(f.image.src);
-    });
     draft.camps.forEach((c) => {
       c.photos.forEach((p) => {
         if (p.src) keys.add(p.src);
