@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ShieldAlert, UploadCloud } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button, Heading, Icon, Tag, Text, useToast } from '@/components/ui';
+import { Button, Heading, Icon, Tag, Text } from '@/components/ui';
+import { getLastSuccessfulPublish } from '@/config/publishing';
 import type { SectionId } from '@/content/schema';
 import { listStoredImages } from '@/lib/imageDb';
 import { getLocalStorageBytesUsed } from '@/lib/storage';
 import { useContentStore } from '@/store/contentStore';
+import { usePublishing } from '../publishingContextDef';
 import { EditorPage, EditorSection } from '../components';
 import styles from './AdminPages.module.css';
 
@@ -25,18 +27,18 @@ const SECTION_ROUTES: Record<SectionId, string> = {
 };
 
 function formatDateTime(iso: string | undefined): string {
-  if (!iso) return 'Seeded default';
+  if (!iso) return 'Not yet';
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Seeded default';
+  if (Number.isNaN(date.getTime())) return 'Not yet';
   return date.toLocaleString();
 }
 
 export function AdminOverviewPage() {
-  const { draft, published, hasUnsavedChanges, snapshots, sectionEditedAt, publishDraft } =
-    useContentStore();
+  const { draft, published, hasUnsavedChanges, sectionEditedAt } = useContentStore();
+  const { isPublishing, openPublishModal } = usePublishing();
   const [mediaStats, setMediaStats] = useState({ count: 0, bytes: 0 });
   const localBytes = getLocalStorageBytesUsed();
-  const { showToast } = useToast();
+  const lastPublish = getLastSuccessfulPublish();
 
   useEffect(() => {
     void listStoredImages()
@@ -53,23 +55,15 @@ export function AdminOverviewPage() {
   return (
     <EditorPage
       title="Workspace Overview"
-      description="Monitor draft status, section edit history, consent flags, and browser storage."
+      description="Monitor draft status, section edit history, consent flags, and pending media uploads."
       actions={
         hasUnsavedChanges ? (
           <Button
             size="sm"
             variant="primary"
             leftIcon={UploadCloud}
-            onClick={() => {
-              const res = publishDraft('Published from Overview');
-              showToast({
-                title: res.ok ? 'Changes published' : 'Publish failed',
-                description: res.ok
-                  ? 'Live site updated and snapshot saved.'
-                  : (res.error ?? 'Could not save published content.'),
-                variant: res.ok ? 'success' : 'error',
-              });
-            }}
+            disabled={isPublishing}
+            onClick={openPublishModal}
           >
             Publish changes
           </Button>
@@ -99,31 +93,36 @@ export function AdminOverviewPage() {
               {hasUnsavedChanges ? 'Unpublished edits' : 'In sync with live site'}
             </Tag>
             <Text size="xs" tone="muted" measure={false}>
-              Last published: {formatDateTime(published.updatedAt)}
+              Live content updated: {formatDateTime(published.updatedAt)}
             </Text>
+            {lastPublish ? (
+              <Text size="xs" tone="muted" measure={false}>
+                Last device publish: {formatDateTime(lastPublish.publishedAt)}
+              </Text>
+            ) : null}
           </div>
 
           <div className={styles.statCard}>
             <Text size="xs" tone="muted" measure={false}>
-              LocalStorage usage
+              LocalStorage draft
             </Text>
             <Heading as="h3" size="xl" tone="navy">
               {(localBytes / 1024).toFixed(1)} KB
             </Heading>
             <Text size="xs" tone="muted" measure={false}>
-              {snapshots.length} published snapshot(s) saved
+              Autosaved in this browser
             </Text>
           </div>
 
           <div className={styles.statCard}>
             <Text size="xs" tone="muted" measure={false}>
-              IndexedDB media
+              Browser media (IndexedDB)
             </Text>
             <Heading as="h3" size="xl" tone="navy">
               {mediaStats.count} file(s)
             </Heading>
             <Text size="xs" tone="muted" measure={false}>
-              {(mediaStats.bytes / 1024).toFixed(1)} KB compressed
+              {(mediaStats.bytes / 1024).toFixed(1)} KB compressed (uploaded on Publish)
             </Text>
           </div>
         </div>

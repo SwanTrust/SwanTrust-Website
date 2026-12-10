@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
-import { Button, IconButton, Modal, Text, useToast } from '@/components/ui';
+import { AlertTriangle, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Button, Icon, IconButton, Modal, Text, useToast } from '@/components/ui';
+import { getPublishingConfig } from '@/config/publishing';
 import { cn } from '@/lib/cn';
 import { EDITORIAL_EASE, MOTION_DURATION, useEditorialMotion } from '@/lib/motion';
 import { useContentStore } from '@/store/contentStore';
@@ -12,24 +13,93 @@ import { AdminRoutes } from './AdminRoutes';
 import styles from './AdminShell.module.css';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminTopBar, type AdminPublishStatus } from './AdminTopBar';
-import { AdminPasscodeGate } from './auth/AdminPasscodeGate';
-import { clearAdminSession, hasValidAdminSession } from './auth/adminAuth';
+import { AdminDeviceGate } from './auth/AdminDeviceGate';
+import {
+  getDeviceKeyMetadata,
+  getKeyExpiryStatus,
+  isDeviceUnlocked,
+  lockDevice,
+  subscribeVaultLockState,
+} from './auth/keyVault';
+import { PublishingProvider } from './PublishingContext';
+import { usePublishing } from './publishingContextDef';
+import { PublishProgressModal } from './PublishProgressPanel';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function AdminPage() {
-  const [authenticated, setAuthenticated] = useState(() => hasValidAdminSession());
+function AdminWorkspaceShell() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
-  const [publishFailed, setPublishFailed] = useState(false);
+  const [expiryBanner, setExpiryBanner] = useState<{
+    isExpired: boolean;
+    daysRemaining: number | null;
+  } | null>(null);
   const mobileSidebarRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const { showToast } = useToast();
   const { prefersReducedMotion } = useEditorialMotion();
 
-  const { draft, hasUnsavedChanges, storageError, clearStorageError, publishDraft, discardDraft } =
-    useContentStore();
+  const {
+    draft,
+    hasUnsavedChanges,
+    remoteLiveConflict,
+    keepMyDraftOnConflict,
+    loadLiveIntoDraft,
+    storageError,
+    clearStorageError,
+    discardDraft,
+  } = useContentStore();
+
+  const {
+    isPublishing,
+    publishProgress,
+    openPublishModal,
+    refreshLiveContent,
+    resumeIfPending,
+  } = usePublishing();
+
+  useEffect(() => {
+    void refreshLiveContent();
+    void resumeIfPending();
+    void getDeviceKeyMetadata()
+      .then((meta) => {
+        if (!meta) return;
+        const expiry = getKeyExpiryStatus(meta.expiresAt);
+        if (expiry.isExpired || expiry.isExpiringSoon) {
+          setExpiryBanner({
+            isExpired: expiry.isExpired,
+            daysRemaining: expiry.daysRemaining,
+          });
+        }
+      })
+      .catch(() => undefined);
+  }, [refreshLiveContent, resumeIfPending]);
+
+  useEffect(() => {
+    const config = getPublishingConfig();
+    const timeoutMs = Math.max(1, config.autoLockMinutes) * 60 * 1000;
+    let timer = window.setTimeout(() => {
+      lockDevice();
+    }, timeoutMs);
+
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        lockDevice();
+      }, timeoutMs);
+    };
+
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll', 'mousemove'];
+    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
+    window.addEventListener('pagehide', lockDevice);
+
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+      window.removeEventListener('pagehide', lockDevice);
+    };
+  }, []);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return undefined;
@@ -79,40 +149,13 @@ export function AdminPage() {
     };
   }, [mobileNavOpen]);
 
-  if (!authenticated) {
-    return (
-      <AdminPasscodeGate
-        trustName={draft.settings.trustName}
-        logoImage={draft.settings.logoImage}
-        onAuthenticated={() => setAuthenticated(true)}
-      />
-    );
-  }
-
-  const handlePublish = () => {
-    const result = publishDraft('Manual admin publish');
-    if (result.ok) {
-      setPublishFailed(false);
-      showToast({
-        title: 'Changes published',
-        description: 'Live site updated and snapshot saved.',
-        variant: 'success',
-      });
-    } else {
-      setPublishFailed(true);
-      showToast({
-        title: 'Publish failed',
-        description: result.error ?? 'Could not save published content.',
-        variant: 'error',
-      });
-    }
-  };
-
-  const resolvedPublishStatus: AdminPublishStatus = publishFailed
-    ? 'failed'
-    : hasUnsavedChanges
-      ? 'draft'
-      : 'live';
+  const resolvedPublishStatus: AdminPublishStatus = isPublishing
+    ? 'publishing'
+    : publishProgress?.stage === 'failed'
+      ? 'failed'
+      : hasUnsavedChanges
+        ? 'draft'
+        : 'live';
 
   return (
     <div className={cn(styles.shell, previewOpen && styles.shellSplit)}>
@@ -124,16 +167,14 @@ export function AdminPage() {
         <AdminTopBar
           breadcrumbLabel={getAdminBreadcrumb(location.pathname)}
           hasUnsavedChanges={hasUnsavedChanges}
+          isPublishing={isPublishing}
           publishStatus={resolvedPublishStatus}
           previewOpen={previewOpen}
           onTogglePreview={() => setPreviewOpen((prev) => !prev)}
           onToggleMobileMenu={() => setMobileNavOpen(true)}
           onRequestDiscard={() => setConfirmDiscardOpen(true)}
-          onPublish={handlePublish}
-          onSignOut={() => {
-            clearAdminSession();
-            setAuthenticated(false);
-          }}
+          onPublish={openPublishModal}
+          onLock={lockDevice}
         />
 
         {storageError ? (
@@ -145,9 +186,60 @@ export function AdminPage() {
           </div>
         ) : null}
 
+        {expiryBanner ? (
+          <div role="status" className={styles.liveBanner}>
+            <div className={styles.bannerActions}>
+              <Icon icon={AlertTriangle} size="sm" />
+              <span>
+                {expiryBanner.isExpired
+                  ? 'This device’s GitHub key has expired. Replace it to keep publishing.'
+                  : `This device’s GitHub key expires in ${String(expiryBanner.daysRemaining ?? 0)} day(s).`}
+              </span>
+            </div>
+            <Link to="/admin/publishing">Open Publishing Access</Link>
+          </div>
+        ) : null}
+
+        {remoteLiveConflict ? (
+          <div role="status" className={styles.liveBanner}>
+            <div className={styles.bannerActions}>
+              <Icon icon={AlertTriangle} size="sm" />
+              <span>The live website has changed since you started this draft.</span>
+            </div>
+            <div className={styles.bannerActions}>
+              <Button size="sm" variant="secondary" onClick={keepMyDraftOnConflict}>
+                Keep my draft
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  loadLiveIntoDraft();
+                  showToast({ title: 'Loaded latest live content into draft', variant: 'info' });
+                }}
+              >
+                Load live content
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {isPublishing ? (
+          <div role="status" className={styles.infoBanner}>
+            <span>
+              Publishing is running. Editing is paused until the Vercel build check finishes.
+            </span>
+            <Button size="sm" variant="secondary" onClick={openPublishModal}>
+              View progress
+            </Button>
+          </div>
+        ) : null}
+
         <div className={cn(styles.workspace, previewOpen && styles.workspaceSplit)}>
           <main className={styles.editorCanvas}>
-            <AdminRoutes />
+            <fieldset disabled={isPublishing} className={styles.editorFieldset}>
+              <AdminRoutes />
+            </fieldset>
           </main>
           {previewOpen ? <AdminPreviewPane draft={draft} /> : null}
         </div>
@@ -207,7 +299,7 @@ export function AdminPage() {
         open={confirmDiscardOpen}
         onClose={() => setConfirmDiscardOpen(false)}
         title="Discard unpublished draft?"
-        description="Your draft changes will be reverted to match the currently published site."
+        description="Your draft changes will be reverted to match the current live site."
         size="sm"
       >
         <Text size="sm">Any edits made since the last publish will be lost.</Text>
@@ -227,7 +319,35 @@ export function AdminPage() {
           </Button>
         </div>
       </Modal>
+
+      <PublishProgressModal />
     </div>
+  );
+}
+
+export function AdminPage() {
+  const [unlocked, setUnlocked] = useState(() => isDeviceUnlocked());
+  const draft = useContentStore((s) => s.draft);
+
+  useEffect(() => {
+    setUnlocked(isDeviceUnlocked());
+    return subscribeVaultLockState((next) => setUnlocked(next));
+  }, []);
+
+  if (!unlocked) {
+    return (
+      <AdminDeviceGate
+        trustName={draft.settings.trustName}
+        logoImage={draft.settings.logoImage}
+        onUnlocked={() => setUnlocked(true)}
+      />
+    );
+  }
+
+  return (
+    <PublishingProvider>
+      <AdminWorkspaceShell />
+    </PublishingProvider>
   );
 }
 

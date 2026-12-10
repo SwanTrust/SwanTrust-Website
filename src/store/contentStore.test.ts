@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SITE_CONTENT } from '@/content/defaults';
+import { PUBLISHED_SITE_CONTENT } from '@/content/published';
 import { parseAndMigrateContent } from '@/content/zodSchema';
-import { loadPublishedContent, MAX_SNAPSHOTS } from '@/lib/storage';
+import { loadPublishedContent } from '@/lib/storage';
 import { useContentStore } from './contentStore';
 
 function createMemoryStorage(): Storage {
@@ -203,7 +204,7 @@ describe('parseAndMigrateContent (Zod schema + migration fallback)', () => {
   });
 });
 
-describe('useContentStore draft, publish, snapshots, discard, and import/export', () => {
+describe('useContentStore draft, live sync, discard, and import/export', () => {
   beforeEach(() => {
     Object.defineProperty(globalThis, 'window', {
       value: { localStorage: createMemoryStorage() },
@@ -213,7 +214,7 @@ describe('useContentStore draft, publish, snapshots, discard, and import/export'
     useContentStore.getState().resetToDefaults();
   });
 
-  it('tracks draft changes independently of published content until published', () => {
+  it('tracks draft changes independently of published content until applied', () => {
     const store = useContentStore.getState();
     store.updateDraft(
       (current) => ({
@@ -227,16 +228,14 @@ describe('useContentStore draft, publish, snapshots, discard, and import/export'
     expect(afterEdit.hasUnsavedChanges).toBe(true);
     expect(afterEdit.draft.settings.whatsappNumber).toBe('919999999999');
     expect(afterEdit.published.settings.whatsappNumber).toBe(
-      DEFAULT_SITE_CONTENT.settings.whatsappNumber,
+      PUBLISHED_SITE_CONTENT.settings.whatsappNumber,
     );
 
-    const publishRes = afterEdit.publishDraft('Updated WhatsApp');
-    expect(publishRes.ok).toBe(true);
+    afterEdit.applyPublishedContent(afterEdit.draft);
 
     const afterPublish = useContentStore.getState();
     expect(afterPublish.hasUnsavedChanges).toBe(false);
     expect(afterPublish.published.settings.whatsappNumber).toBe('919999999999');
-    expect(afterPublish.snapshots).toHaveLength(1);
   });
 
   it('discards draft edits back to published state', () => {
@@ -248,37 +247,50 @@ describe('useContentStore draft, publish, snapshots, discard, and import/export'
 
     useContentStore.getState().discardDraft();
     expect(useContentStore.getState().hasUnsavedChanges).toBe(false);
-    expect(useContentStore.getState().draft.hero.headline).toBe(DEFAULT_SITE_CONTENT.hero.headline);
+    expect(useContentStore.getState().draft.hero.headline).toBe(PUBLISHED_SITE_CONTENT.hero.headline);
   });
 
-  it('caps published snapshots at MAX_SNAPSHOTS (10) and allows restoring into draft', () => {
-    for (let i = 1; i <= MAX_SNAPSHOTS + 3; i += 1) {
-      useContentStore.getState().updateDraft((current) => ({
-        ...current,
-        hero: { ...current.hero, headline: `Headline v${String(i)}` },
-      }));
-      useContentStore.getState().publishDraft(`Release ${String(i)}`);
-    }
+  it('detects when live website changed since draft started and lets admin keep draft or load live', () => {
+    useContentStore.getState().updateDraft((current) => ({
+      ...current,
+      hero: { ...current.hero, headline: 'My Local Draft' },
+    }));
 
-    const state = useContentStore.getState();
-    expect(state.snapshots).toHaveLength(MAX_SNAPSHOTS);
-    const oldestKept = state.snapshots[state.snapshots.length - 1];
-    expect(oldestKept).toBeDefined();
+    const newerLive = {
+      ...PUBLISHED_SITE_CONTENT,
+      hero: { ...PUBLISHED_SITE_CONTENT.hero, headline: 'Updated Live Website' },
+    };
 
-    if (oldestKept) {
-      const restored = state.restoreSnapshot(oldestKept.id);
-      expect(restored).toBe(true);
-      expect(useContentStore.getState().hasUnsavedChanges).toBe(true);
-      expect(useContentStore.getState().draft.hero.headline).toBe(oldestKept.content.hero.headline);
-    }
+    useContentStore.getState().syncLiveFromGitHub(newerLive, 'sha-live-2');
+    expect(useContentStore.getState().remoteLiveConflict?.liveSha).toBe('sha-live-2');
+    expect(useContentStore.getState().draft.hero.headline).toBe('My Local Draft');
+
+    useContentStore.getState().keepMyDraftOnConflict();
+    expect(useContentStore.getState().remoteLiveConflict).toBeNull();
+    expect(useContentStore.getState().draft.hero.headline).toBe('My Local Draft');
+
+    const evenNewerLive = {
+      ...PUBLISHED_SITE_CONTENT,
+      hero: { ...PUBLISHED_SITE_CONTENT.hero, headline: 'Latest Live Website v3' },
+    };
+    useContentStore.getState().syncLiveFromGitHub(evenNewerLive, 'sha-live-3');
+    expect(useContentStore.getState().remoteLiveConflict?.liveSha).toBe('sha-live-3');
+
+    useContentStore.getState().loadLiveIntoDraft();
+    expect(useContentStore.getState().remoteLiveConflict).toBeNull();
+    expect(useContentStore.getState().hasUnsavedChanges).toBe(false);
+    expect(useContentStore.getState().draft.hero.headline).toBe('Latest Live Website v3');
   });
 
-  it('validates exported backup JSON on import', async () => {
+  it('exports both draft and live content and validates backup JSON on import', async () => {
     useContentStore.getState().updateDraft((current) => ({
       ...current,
       settings: { ...current.settings, shortName: 'SWAN Exported' },
     }));
     const exported = await useContentStore.getState().buildExportJson(false);
+    const parsedExport = JSON.parse(exported) as { content: unknown; liveContent: unknown };
+    expect(parsedExport.liveContent).toBeDefined();
+
     const validation = useContentStore.getState().validateImportPayload(exported);
 
     expect(validation.ok).toBe(true);
@@ -291,21 +303,17 @@ describe('useContentStore draft, publish, snapshots, discard, and import/export'
     expect(badValidation.ok).toBe(false);
   });
 
-  it('persists published admin edits across a simulated public page reload', () => {
-    useContentStore.getState().updateDraft(
-      (current) => ({
-        ...current,
-        settings: { ...current.settings, whatsappNumber: '919848012345' },
-        hero: { ...current.hero, headline: 'SWAN Trust Verified Reload Headline' },
+  it('never overlays public published content from localStorage swan.content.v1', () => {
+    window.localStorage.setItem(
+      'swan.content.v1',
+      JSON.stringify({
+        ...DEFAULT_SITE_CONTENT,
+        hero: { ...DEFAULT_SITE_CONTENT.hero, headline: 'Hijacked Browser Headline' },
       }),
-      'hero',
     );
-    const publishRes = useContentStore.getState().publishDraft('E2E verify');
-    expect(publishRes.ok).toBe(true);
 
-    // Simulate a fresh browser load reading from swan.content.v1
     const reloadedPublished = loadPublishedContent();
-    expect(reloadedPublished.settings.whatsappNumber).toBe('919848012345');
-    expect(reloadedPublished.hero.headline).toBe('SWAN Trust Verified Reload Headline');
+    expect(reloadedPublished.hero.headline).toBe(PUBLISHED_SITE_CONTENT.hero.headline);
+    expect(reloadedPublished.hero.headline).not.toBe('Hijacked Browser Headline');
   });
 });

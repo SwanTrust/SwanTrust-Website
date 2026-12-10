@@ -93,8 +93,7 @@ describe('Public Site Content Store, Theme, Section Order & Interactions', () =>
       ],
     }));
 
-    const outcome = useContentStore.getState().publishDraft('Test publish');
-    expect(outcome.ok).toBe(true);
+    useContentStore.getState().applyPublishedContent(useContentStore.getState().draft);
 
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -260,7 +259,7 @@ describe('Public Site Content Store, Theme, Section Order & Interactions', () =>
         ...cur,
         camps: makeCamps(total),
       }));
-      useContentStore.getState().publishDraft(`Seed ${String(total)} camps`);
+      useContentStore.getState().applyPublishedContent(useContentStore.getState().draft);
 
       const { unmount } = render(
         <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -344,7 +343,7 @@ describe('Public Site Content Store, Theme, Section Order & Interactions', () =>
       ...cur,
       camps,
     }));
-    useContentStore.getState().publishDraft('Seed 4 camps');
+    useContentStore.getState().applyPublishedContent(useContentStore.getState().draft);
 
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -474,7 +473,7 @@ describe('Public Site Content Store, Theme, Section Order & Interactions', () =>
       sectionOrder: [...cur.sectionOrder, 'stats'],
       sections: cur.sections.map((sec) => (sec.id === 'stats' ? { ...sec, visible: true } : sec)),
     }));
-    useContentStore.getState().publishDraft('Re-enable stats');
+    useContentStore.getState().applyPublishedContent(useContentStore.getState().draft);
 
     const secondRender = render(
       <MemoryRouter

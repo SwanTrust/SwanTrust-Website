@@ -1,35 +1,33 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { Download, Info, KeyRound, RotateCcw, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Download, Info, RotateCcw, Upload } from 'lucide-react';
 import {
   Button,
-  Field,
   Icon,
   Modal,
   Switch,
-  Tag,
   Text,
-  TextInput,
   useToast,
 } from '@/components/ui';
-import type { ContentSnapshot } from '@/lib/storage';
+import { getPublishingConfig } from '@/config/publishing';
+import { createGitHubClient } from '@/lib/githubApi';
+import { fetchLiveContentFromGitHub } from '@/lib/publishingEngine';
 import { useContentStore, type ImportParseOutcome } from '@/store/contentStore';
-import { resetCustomPasscode, updateCustomPasscode } from '../auth/adminAuth';
-import { EditorPage, EditorSection, FormActions } from '../components';
+import { getUnlockedGitHubKey } from '../auth/keyVault';
+import { EditorPage, EditorSection } from '../components';
 import styles from './AdminPages.module.css';
 
 export function AdminDataToolsPage() {
   const {
-    snapshots,
-    restoreSnapshot,
     buildExportJson,
     validateImportPayload,
     applyImport,
-    resetToDefaults,
+    resetToLive,
   } = useContentStore();
 
   const [includeImages, setIncludeImages] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [importReport, setImportReport] = useState<{
     imported: number;
     skipped: Array<{ name: string; reason: string }>;
@@ -38,11 +36,7 @@ export function AdminDataToolsPage() {
     ImportParseOutcome,
     { ok: true }
   > | null>(null);
-  const [pendingRestore, setPendingRestore] = useState<ContentSnapshot | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-  const [nextPasscode, setNextPasscode] = useState('');
-  const [confirmPasscode, setConfirmPasscode] = useState('');
-  const [passError, setPassError] = useState<string | undefined>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
 
@@ -57,7 +51,7 @@ export function AdminDataToolsPage() {
       a.download = `swan-trust-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast({ title: 'Backup JSON downloaded', variant: 'success' });
+      showToast({ title: 'Draft and live JSON backup downloaded', variant: 'success' });
     } finally {
       setExporting(false);
     }
@@ -75,27 +69,35 @@ export function AdminDataToolsPage() {
     setPendingImport(outcome);
   };
 
-  const handlePasscodeSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (nextPasscode.trim().length < 4) {
-      setPassError('Passcode should be at least 4 characters.');
-      return;
+  const handleResetToLive = async () => {
+    setResetting(true);
+    try {
+      const token = getUnlockedGitHubKey();
+      if (token) {
+        try {
+          const config = getPublishingConfig();
+          const client = createGitHubClient(token, config);
+          const { content } = await fetchLiveContentFromGitHub(client, config);
+          resetToLive(content);
+          setConfirmResetOpen(false);
+          showToast({ title: 'Draft reset to live website content', variant: 'info' });
+          return;
+        } catch {
+          // Fall back to currently loaded live content in store if offline.
+        }
+      }
+      resetToLive();
+      setConfirmResetOpen(false);
+      showToast({ title: 'Draft reset to live content', variant: 'info' });
+    } finally {
+      setResetting(false);
     }
-    if (nextPasscode !== confirmPasscode) {
-      setPassError('Passcodes do not match.');
-      return;
-    }
-    setPassError(undefined);
-    await updateCustomPasscode(nextPasscode);
-    setNextPasscode('');
-    setConfirmPasscode('');
-    showToast({ title: 'Admin passcode updated locally', variant: 'success' });
   };
 
   return (
     <EditorPage
-      title="Data Tools & Security"
-      description="Export or import JSON backups, restore published snapshots, reset to defaults, or update the demo passcode."
+      title="Data Tools"
+      description="Export draft and live content as JSON, import a backup into your draft, or reset your draft to match the live website."
     >
       <EditorSection title="Export & Import Backup">
         <div className={styles.stack}>
@@ -150,95 +152,17 @@ export function AdminDataToolsPage() {
         </div>
       </EditorSection>
 
-      <EditorSection title={`Published Snapshots (${String(snapshots.length)} / 10)`}>
-        {snapshots.length === 0 ? (
-          <Text size="sm" tone="muted">
-            No snapshots yet. A snapshot is saved whenever you publish changes.
-          </Text>
-        ) : (
-          <div className={styles.checklist}>
-            {snapshots.map((snap) => (
-              <div key={snap.id} className={styles.checkRow}>
-                <div className={styles.checkMeta}>
-                  <Text as="span" size="sm" weight="semibold" measure={false}>
-                    {new Date(snap.publishedAt).toLocaleString()}
-                  </Text>
-                  <Tag tone="neutral" size="sm">
-                    {snap.note}
-                  </Tag>
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  leftIcon={RotateCcw}
-                  onClick={() => setPendingRestore(snap)}
-                >
-                  Restore to draft
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-      </EditorSection>
-
-      <EditorSection title="Change Admin Passcode">
-        <div className={styles.alertBox} role="note">
-          <Icon icon={Info} size="sm" />
-          <div>
-            This client-side passcode gate is a convenience measure for a front-end-only demo, not
-            server-grade security.
-          </div>
-        </div>
-        <form className={styles.stack} onSubmit={(e) => void handlePasscodeSubmit(e)}>
-          <div className={styles.gridTwo}>
-            <Field
-              label="New passcode"
-              hint="Stored as a SHA-256 hash in localStorage."
-              error={passError}
-            >
-              <TextInput
-                type="password"
-                value={nextPasscode}
-                onChange={(e) => setNextPasscode(e.target.value)}
-                placeholder="Minimum 4 characters"
-              />
-            </Field>
-            <Field label="Confirm new passcode">
-              <TextInput
-                type="password"
-                value={confirmPasscode}
-                onChange={(e) => setConfirmPasscode(e.target.value)}
-                placeholder="Re-enter passcode"
-              />
-            </Field>
-          </div>
-          <FormActions>
-            <Button
-              type="button"
-              variant="quiet"
-              leftIcon={RotateCcw}
-              onClick={() => {
-                resetCustomPasscode();
-                showToast({ title: 'Reverted to default passcode', variant: 'info' });
-              }}
-            >
-              Reset passcode
-            </Button>
-            <Button type="submit" variant="primary" leftIcon={KeyRound}>
-              Save passcode
-            </Button>
-          </FormActions>
-        </form>
-      </EditorSection>
-
-      <EditorSection title="Reset All Content">
+      <EditorSection
+        title="Reset Draft to Live"
+        description="Discards your local unpublished draft and loads the current live website content into your draft."
+      >
         <div>
           <Button
             variant="secondary"
             leftIcon={RotateCcw}
             onClick={() => setConfirmResetOpen(true)}
           >
-            Reset to seeded defaults
+            Reset draft to live content
           </Button>
         </div>
       </EditorSection>
@@ -253,7 +177,8 @@ export function AdminDataToolsPage() {
           <div className={styles.stack}>
             <Text size="sm">
               Trust: {pendingImport.summary.trustName}. Camps: {pendingImport.summary.campsCount},
-              Embedded images: {pendingImport.summary.embeddedImagesCount}.
+              Embedded images: {pendingImport.summary.embeddedImagesCount}. Imported content is
+              loaded into your draft only and will not go live until you publish.
             </Text>
             <div className={styles.row}>
               <Button variant="secondary" onClick={() => setPendingImport(null)}>
@@ -297,33 +222,10 @@ export function AdminDataToolsPage() {
       </Modal>
 
       <Modal
-        open={pendingRestore !== null}
-        onClose={() => setPendingRestore(null)}
-        title="Restore snapshot to draft?"
-        size="sm"
-      >
-        <div className={styles.row}>
-          <Button variant="secondary" onClick={() => setPendingRestore(null)}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              if (pendingRestore && restoreSnapshot(pendingRestore.id)) {
-                showToast({ title: 'Snapshot loaded into draft', variant: 'success' });
-              }
-              setPendingRestore(null);
-            }}
-          >
-            Load into draft
-          </Button>
-        </div>
-      </Modal>
-
-      <Modal
         open={confirmResetOpen}
         onClose={() => setConfirmResetOpen(false)}
-        title="Reset all content to defaults?"
+        title="Reset draft to live content?"
+        description="Your local unpublished edits will be replaced with the current live website content."
         size="sm"
       >
         <div className={styles.row}>
@@ -332,13 +234,10 @@ export function AdminDataToolsPage() {
           </Button>
           <Button
             variant="primary"
-            onClick={() => {
-              resetToDefaults();
-              setConfirmResetOpen(false);
-              showToast({ title: 'Reset to seeded defaults', variant: 'info' });
-            }}
+            loading={resetting}
+            onClick={() => void handleResetToLive()}
           >
-            Reset to defaults
+            Reset to live
           </Button>
         </div>
       </Modal>

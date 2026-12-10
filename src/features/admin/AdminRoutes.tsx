@@ -9,11 +9,13 @@ import { AdminFoundersPage } from './pages/AdminFoundersPage';
 import { AdminGalleryPage } from './pages/AdminGalleryPage';
 import { AdminGetInvolvedPage } from './pages/AdminGetInvolvedPage';
 import { AdminHeroPage } from './pages/AdminHeroPage';
+import { AdminHistoryPage } from './pages/AdminHistoryPage';
 import { AdminMediaPage } from './pages/AdminMediaPage';
 import { AdminMomentsPage } from './pages/AdminMomentsPage';
 import { AdminNavigationPage } from './pages/AdminNavigationPage';
 import { AdminOutreachPage } from './pages/AdminOutreachPage';
 import { AdminOverviewPage } from './pages/AdminOverviewPage';
+import { AdminPublishingAccessPage } from './pages/AdminPublishingAccessPage';
 import { AdminServicesPage } from './pages/AdminServicesPage';
 import { AdminSiteSettingsPage } from './pages/AdminSiteSettingsPage';
 import { AdminStatsPage } from './pages/AdminStatsPage';
@@ -51,6 +53,8 @@ export function AdminRoutes() {
           <Route path="contact-seo" element={<AdminContactSeoPage />} />
           <Route path="gallery" element={<AdminGalleryPage />} />
           <Route path="media" element={<AdminMediaPage />} />
+          <Route path="history" element={<AdminHistoryPage />} />
+          <Route path="publishing" element={<AdminPublishingAccessPage />} />
           <Route path="data" element={<AdminDataToolsPage />} />
           <Route path="*" element={<AdminOverviewPage />} />
         </Routes>

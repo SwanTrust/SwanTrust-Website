@@ -2,20 +2,19 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppProviders } from '@/app/providers';
 import { useContentStore } from '@/store/contentStore';
 import { AdminPage } from './AdminPage';
 import {
-  clearAdminSession,
-  createAdminSession,
-  getDefaultPasscode,
-  hasValidAdminSession,
-  MAX_FAILED_ATTEMPTS,
-  resetCustomPasscode,
-  updateCustomPasscode,
-  verifyAdminPasscode,
-} from './auth/adminAuth';
+  clearPinLockout,
+  setUnlockedGitHubKeyForTest,
+  setVaultStorageForTest,
+  setupDeviceKey,
+  type StoredEncryptedKeyRecord,
+} from './auth/keyVault';
+
+let memoryVaultRecord: StoredEncryptedKeyRecord | undefined;
 
 beforeAll(() => {
   if (typeof window.matchMedia !== 'function') {
@@ -55,49 +54,58 @@ beforeAll(() => {
   }
 });
 
+beforeEach(() => {
+  memoryVaultRecord = undefined;
+  setVaultStorageForTest({
+    read: () => Promise.resolve(memoryVaultRecord),
+    write: (rec) => {
+      memoryVaultRecord = rec;
+      return Promise.resolve();
+    },
+    remove: () => {
+      memoryVaultRecord = undefined;
+      return Promise.resolve();
+    },
+  });
+});
+
 afterEach(() => {
   cleanup();
-  clearAdminSession();
-  resetCustomPasscode();
+  setUnlockedGitHubKeyForTest(null);
+  clearPinLockout();
+  setVaultStorageForTest(null);
   window.localStorage.clear();
   useContentStore.getState().resetToDefaults();
 });
 
-describe('Admin authentication, session expiry, and passcode rotation', () => {
-  it('validates passcode, locks out after max failures, and handles session expiry', async () => {
-    const defaultCode = getDefaultPasscode();
-    const okResult = await verifyAdminPasscode(defaultCode);
-    expect(okResult.ok).toBe(true);
-    expect(hasValidAdminSession()).toBe(true);
-
-    clearAdminSession();
-    expect(hasValidAdminSession()).toBe(false);
-
-    window.sessionStorage.setItem(
-      'swan.admin.session.v1',
-      JSON.stringify({ expiresAt: Date.now() - 1000 }),
+describe('Admin device setup, PIN unlock, and locking', () => {
+  it('shows device setup when no key exists and unlocks with PIN once set up', async () => {
+    const firstRender = render(
+      <MemoryRouter
+        initialEntries={['/admin']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <AppProviders>
+          <AdminPage />
+        </AppProviders>
+      </MemoryRouter>,
     );
-    expect(hasValidAdminSession()).toBe(false);
 
-    for (let i = 1; i < MAX_FAILED_ATTEMPTS; i += 1) {
-      const fail = await verifyAdminPasscode('wrong-pass');
-      expect(fail.ok).toBe(false);
-    }
-    const locked = await verifyAdminPasscode('wrong-pass');
-    expect(locked.ok).toBe(false);
-    if (!locked.ok) {
-      expect(locked.locked).toBe(true);
-      expect(locked.remainingMs).toBeGreaterThan(0);
-    }
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /Set up this device for publishing/i }),
+      ).toBeDefined();
+    });
+    firstRender.unmount();
 
-    window.localStorage.clear();
-    await updateCustomPasscode('custom2026');
-    const customOk = await verifyAdminPasscode('custom2026');
-    expect(customOk.ok).toBe(true);
-    resetCustomPasscode();
-  });
+    await setupDeviceKey({
+      label: 'Test laptop',
+      token: 'github_pat_test_secret_1234',
+      pin: '123456',
+      expiresAt: null,
+    });
+    setUnlockedGitHubKeyForTest(null);
 
-  it('unlocks AdminPage with default passcode and supports signing out', async () => {
     render(
       <MemoryRouter
         initialEntries={['/admin']}
@@ -109,8 +117,8 @@ describe('Admin authentication, session expiry, and passcode rotation', () => {
       </MemoryRouter>,
     );
 
-    const input = screen.getByLabelText(/admin passcode/i);
-    fireEvent.change(input, { target: { value: getDefaultPasscode() } });
+    const pinInput = await screen.findByLabelText(/admin pin/i);
+    fireEvent.change(pinInput, { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: /unlock workspace/i }));
 
     await waitFor(() => {
@@ -120,13 +128,15 @@ describe('Admin authentication, session expiry, and passcode rotation', () => {
     const lockBtn = screen.getByRole('button', { name: /lock admin workspace/i });
     fireEvent.click(lockBtn);
 
-    expect(screen.getByRole('button', { name: /unlock workspace/i })).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /unlock workspace/i })).toBeDefined();
+    });
   });
 });
 
-describe('Admin editors, repeaters, theme presets, split preview, and data tools', () => {
-  it('handles repeater add, expand/collapse, reorder, duplicate, delete, publish, and snapshot restore', () => {
-    createAdminSession();
+describe('Admin editors, repeaters, theme presets, split preview, and publishing pages', () => {
+  it('handles repeater add, delete, preview, and publish modal trigger', async () => {
+    setUnlockedGitHubKeyForTest('github_pat_test_token');
     render(
       <MemoryRouter
         initialEntries={['/admin/services']}
@@ -163,12 +173,16 @@ describe('Admin editors, repeaters, theme presets, split preview, and data tools
 
     const publishBtn = screen.getByRole('button', { name: /publish changes/i });
     fireEvent.click(publishBtn);
-    expect(useContentStore.getState().snapshots.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Live & in sync')).toBeDefined();
+    const noteInput = await screen.findByLabelText(/what changed\?/i);
+    noteInput.focus();
+    fireEvent.change(noteInput, { target: { value: 'Added July camp details' } });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect((noteInput as HTMLInputElement).value).toBe('Added July camp details');
+    expect(document.activeElement).toBe(noteInput);
   }, 15000);
 
   it('switches across all 5 logo-matched theme presets cleanly and passes axe-core', async () => {
-    createAdminSession();
+    setUnlockedGitHubKeyForTest('github_pat_test_token');
     const { container } = render(
       <MemoryRouter
         initialEntries={['/admin/theme']}
@@ -205,8 +219,8 @@ describe('Admin editors, repeaters, theme presets, split preview, and data tools
     expect(results.violations).toEqual([]);
   });
 
-  it('updates Medical Camps homeLimit (1-6) and viewAllLabel through AdminCampsPage draft and publish', () => {
-    createAdminSession();
+  it('updates Medical Camps homeLimit (1-6) and viewAllLabel in draft', () => {
+    setUnlockedGitHubKeyForTest('github_pat_test_token');
     render(
       <MemoryRouter
         initialEntries={['/admin/camps']}
@@ -227,17 +241,10 @@ describe('Admin editors, repeaters, theme presets, split preview, and data tools
 
     expect(useContentStore.getState().draft.campsSection.homeLimit).toBe(2);
     expect(useContentStore.getState().draft.campsSection.viewAllLabel).toBe('Explore all camps');
-
-    const publishRes = useContentStore.getState().publishDraft('Updated camp display settings');
-    expect(publishRes.ok).toBe(true);
-    expect(useContentStore.getState().published.campsSection.homeLimit).toBe(2);
-    expect(useContentStore.getState().published.campsSection.viewAllLabel).toBe(
-      'Explore all camps',
-    );
   });
 
-  it('navigates all Admin sidebar routes cleanly with v7_relativeSplatPath enabled', async () => {
-    createAdminSession();
+  it('navigates Admin sidebar routes including Publishing Access and Data Tools', async () => {
+    setUnlockedGitHubKeyForTest('github_pat_test_token');
     render(
       <MemoryRouter
         initialEntries={['/admin']}
@@ -256,19 +263,19 @@ describe('Admin editors, repeaters, theme presets, split preview, and data tools
       expect(screen.getByRole('heading', { level: 1, name: 'Site Settings' })).toBeDefined();
     });
 
-    fireEvent.click(screen.getByRole('link', { name: 'Medical Camps' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Publishing Access' }));
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Medical Camps' })).toBeDefined();
+      expect(screen.getByRole('heading', { level: 1, name: 'Publishing Access' })).toBeDefined();
     });
 
-    fireEvent.click(screen.getByRole('link', { name: 'Overview' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Data Tools' }));
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Workspace Overview' })).toBeDefined();
+      expect(screen.getByRole('heading', { level: 1, name: 'Data Tools' })).toBeDefined();
     });
   });
 
   it('edits Moments of Care speed, direction, caption, and re-enables Impact Summary in Admin', async () => {
-    createAdminSession();
+    setUnlockedGitHubKeyForTest('github_pat_test_token');
     render(
       <MemoryRouter
         initialEntries={['/admin/moments']}

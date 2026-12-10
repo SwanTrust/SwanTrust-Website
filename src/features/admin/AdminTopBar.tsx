@@ -2,7 +2,7 @@ import {
   ChevronRight,
   Eye,
   ExternalLink,
-  LogOut,
+  Lock,
   Menu,
   RotateCcw,
   UploadCloud,
@@ -10,37 +10,41 @@ import {
 import { Button, Icon, IconButton, Tag } from '@/components/ui';
 import styles from './AdminShell.module.css';
 
-export type AdminPublishStatus = 'live' | 'draft' | 'failed';
+export type AdminPublishStatus = 'live' | 'draft' | 'publishing' | 'failed';
 
 interface AdminTopBarProps {
   breadcrumbLabel: string;
   hasUnsavedChanges: boolean;
+  isPublishing?: boolean;
   publishStatus?: AdminPublishStatus;
   previewOpen: boolean;
   onTogglePreview: () => void;
   onToggleMobileMenu: () => void;
   onRequestDiscard: () => void;
   onPublish: () => void;
-  onSignOut: () => void;
+  onLock: () => void;
 }
 
 export function AdminTopBar({
   breadcrumbLabel,
   hasUnsavedChanges,
+  isPublishing = false,
   publishStatus = hasUnsavedChanges ? 'draft' : 'live',
   previewOpen,
   onTogglePreview,
   onToggleMobileMenu,
   onRequestDiscard,
   onPublish,
-  onSignOut,
+  onLock,
 }: AdminTopBarProps) {
   const statusTag =
-    publishStatus === 'failed'
-      ? { tone: 'warning' as const, label: 'Publish failed' }
-      : hasUnsavedChanges
-        ? { tone: 'warning' as const, label: 'Unsaved draft' }
-        : { tone: 'leaf' as const, label: 'Live & in sync' };
+    publishStatus === 'publishing'
+      ? { tone: 'sky' as const, label: 'Publishing...' }
+      : publishStatus === 'failed'
+        ? { tone: 'warning' as const, label: 'Publish failed' }
+        : hasUnsavedChanges
+          ? { tone: 'warning' as const, label: 'Unsaved draft' }
+          : { tone: 'leaf' as const, label: 'Live & in sync' };
 
   return (
     <header className={styles.topBar}>
@@ -92,7 +96,7 @@ export function AdminTopBar({
           size="sm"
           variant="secondary"
           leftIcon={RotateCcw}
-          disabled={!hasUnsavedChanges}
+          disabled={!hasUnsavedChanges || isPublishing}
           onClick={onRequestDiscard}
         >
           Discard
@@ -102,19 +106,22 @@ export function AdminTopBar({
           size="sm"
           variant="primary"
           leftIcon={UploadCloud}
-          disabled={!hasUnsavedChanges}
+          disabled={!hasUnsavedChanges || isPublishing}
+          loading={isPublishing}
           onClick={onPublish}
         >
           Publish changes
         </Button>
 
-        <IconButton
-          icon={LogOut}
-          aria-label="Lock admin workspace"
-          variant="quiet"
+        <Button
           size="sm"
-          onClick={onSignOut}
-        />
+          variant="quiet"
+          leftIcon={Lock}
+          aria-label="Lock admin workspace"
+          onClick={onLock}
+        >
+          Lock
+        </Button>
       </div>
     </header>
   );

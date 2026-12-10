@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppProviders } from '@/app/providers';
 import { DEFAULT_SITE_CONTENT } from '@/content/defaults';
 import { AdminPage } from '@/features/admin/AdminPage';
-import { createAdminSession } from '@/features/admin/auth/adminAuth';
+import { setUnlockedGitHubKeyForTest } from '@/features/admin/auth/keyVault';
 import { WhatsAppEnquiryForm } from './Contact/WhatsAppEnquiryForm';
 import { SitePage } from './SitePage';
 
@@ -49,6 +49,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  setUnlockedGitHubKeyForTest(null);
   cleanup();
 });
 
@@ -103,7 +104,7 @@ describe('Accessibility (axe-core) & semantic checks', () => {
   }, 15000);
 
   it('passes axe-core on the authenticated Admin console and surfaces sample consent warning', async () => {
-    createAdminSession();
+    setUnlockedGitHubKeyForTest('github_pat_test_token');
     const { container } = render(
       <MemoryRouter
         initialEntries={['/admin']}
