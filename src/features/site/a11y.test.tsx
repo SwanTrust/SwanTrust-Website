@@ -7,6 +7,7 @@ import { AppProviders } from '@/app/providers';
 import { DEFAULT_SITE_CONTENT } from '@/content/defaults';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { setUnlockedGitHubKeyForTest } from '@/features/admin/auth/keyVault';
+import { useContentStore } from '@/store/contentStore';
 import { WhatsAppEnquiryForm } from './Contact/WhatsAppEnquiryForm';
 import { SitePage } from './SitePage';
 
@@ -50,6 +51,7 @@ beforeAll(() => {
 
 afterEach(() => {
   setUnlockedGitHubKeyForTest(null);
+  useContentStore.getState().resetToDefaults();
   cleanup();
 });
 
@@ -105,6 +107,20 @@ describe('Accessibility (axe-core) & semantic checks', () => {
 
   it('passes axe-core on the authenticated Admin console and surfaces sample consent warning', async () => {
     setUnlockedGitHubKeyForTest('github_pat_test_token');
+    useContentStore.getState().updateDraft((cur) => ({
+      ...cur,
+      testimonials: [
+        {
+          id: 'sample-consent-test',
+          quote: 'Sample community feedback.',
+          attribution: 'Villager',
+          context: 'Sample test camp',
+          isSample: true,
+          consentNote: 'Needs consent.',
+        },
+        ...cur.testimonials,
+      ],
+    }));
     const { container } = render(
       <MemoryRouter
         initialEntries={['/admin']}
