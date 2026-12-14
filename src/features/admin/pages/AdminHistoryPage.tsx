@@ -226,7 +226,7 @@ export function AdminHistoryPage() {
           <Text size="sm">
             A new publish branch will be created from {config.liveBranch}, merged with{' '}
             {config.codeBranch}, tested on{' '}
-            {config.host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'}, and promoted to{' '}
+            {config.host === 'cloudflare' ? 'Cloudflare Workers' : 'Vercel'}, and promoted to{' '}
             {config.liveBranch}.
           </Text>
           <Text size="xs" tone="muted" measure={false}>

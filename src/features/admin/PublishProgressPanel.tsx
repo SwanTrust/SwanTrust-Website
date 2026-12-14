@@ -50,7 +50,7 @@ export function PublishProgressModal() {
       }
       description={
         currentStage === null
-          ? `Every change is built and verified on ${activeHost === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'} before updating the live website.`
+          ? `Every change is built and verified on ${activeHost === 'cloudflare' ? 'Cloudflare Workers' : 'Vercel'} before updating the live website.`
           : undefined
       }
       size="sm"
