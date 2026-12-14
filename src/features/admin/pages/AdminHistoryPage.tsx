@@ -70,7 +70,7 @@ export function AdminHistoryPage() {
     >
       <EditorSection
         title="Developer: Republish Latest Code"
-        description={`Combines the latest ${config.codeBranch} code with current live content, tests the Vercel build, and updates ${config.liveBranch}.`}
+        description={`Combines the latest ${config.codeBranch} code with current live content, tests the build, and updates ${config.liveBranch}.`}
       >
         <div className={styles.checkRow}>
           <div className={styles.stack}>
@@ -225,7 +225,9 @@ export function AdminHistoryPage() {
         <div className={styles.stack}>
           <Text size="sm">
             A new publish branch will be created from {config.liveBranch}, merged with{' '}
-            {config.codeBranch}, tested on Vercel, and promoted to {config.liveBranch}.
+            {config.codeBranch}, tested on{' '}
+            {config.host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'}, and promoted to{' '}
+            {config.liveBranch}.
           </Text>
           <Text size="xs" tone="muted" measure={false}>
             Commit to include: {mainSummary}

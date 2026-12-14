@@ -2,6 +2,7 @@ export type GitHubErrorCode =
   | 'no-internet'
   | 'expired-or-revoked'
   | 'no-permission'
+  | 'missing-checks-permission'
   | 'org-approval-pending'
   | 'not-found'
   | 'rate-limit'
@@ -49,7 +50,7 @@ export function classifyGitHubHttpError(params: {
   apiMessage?: string;
   rateLimitRemaining?: string | null;
   rateLimitReset?: string | null;
-  context?: 'repo-check' | 'merge' | 'update-live' | 'general';
+  context?: 'repo-check' | 'checks-permission' | 'merge' | 'update-live' | 'general';
 }): GitHubApiError {
   const { status, apiMessage = '', rateLimitRemaining, rateLimitReset, context } = params;
   const lower = apiMessage.toLowerCase();
@@ -107,6 +108,14 @@ export function classifyGitHubHttpError(params: {
     return new GitHubApiError(
       'branch-protection',
       'A GitHub branch rule blocked updating the branch. Ask the developer to check branch protection settings.',
+      { status },
+    );
+  }
+
+  if (status === 403 && context === 'checks-permission') {
+    return new GitHubApiError(
+      'missing-checks-permission',
+      'This GitHub key is missing the "Checks: Read-only" permission needed for Cloudflare Pages. Ask the developer to update the key permissions.',
       { status },
     );
   }

@@ -227,7 +227,7 @@ function AdminWorkspaceShell() {
         {isPublishing ? (
           <div role="status" className={styles.infoBanner}>
             <span>
-              Publishing is running. Editing is paused until the Vercel build check finishes.
+              Publishing is running. Editing is paused until the build check finishes.
             </span>
             <Button size="sm" variant="secondary" onClick={openPublishModal}>
               View progress
