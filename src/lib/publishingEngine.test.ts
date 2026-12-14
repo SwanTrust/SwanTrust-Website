@@ -506,7 +506,7 @@ describe('Cloudflare Pages publishing, config, and host isolation', () => {
 
     const cfValidated = validatePublishingConfig({ host: 'cloudflare' });
     expect(cfValidated.valid).toBe(true);
-    expect(getActiveLiveSiteUrl(cfValidated.normalized)).toBe('https://swantrust.pages.dev');
+    expect(getActiveLiveSiteUrl(cfValidated.normalized)).toBe('https://swantrust.workers.dev');
   });
 
   it('checks Checks: Read-only permission when host is cloudflare and skips it for vercel', async () => {
@@ -587,7 +587,7 @@ describe('Cloudflare Pages publishing, config, and host isolation', () => {
     expect(client.getCommitStatus).not.toHaveBeenCalled();
     expect(client.updateBranchRef).toHaveBeenCalledWith('live', 'sha-commit-new', false);
     const liveEvent = stages.find((s) => s.stage === 'live');
-    expect(liveEvent?.liveSiteUrl).toBe('https://swantrust.pages.dev');
+    expect(liveEvent?.liveSiteUrl).toBe('https://swantrust.workers.dev');
   });
 
   it('Cloudflare fail (failure, cancelled, timed_out) does not move live and uses details_url as logUrl', async () => {
@@ -742,5 +742,170 @@ describe('Cloudflare Pages publishing, config, and host isolation', () => {
     const history = await fetchPublishHistory(client, CLOUDFLARE_CONFIG);
     expect(history).toHaveLength(1);
     expect(history[0]?.previewUrl).toBe('https://cf01.swantrust.pages.dev');
+  });
+});
+
+function makeWorkersCheckRun(overrides: Partial<GitHubCheckRun> = {}): GitHubCheckRun {
+  return {
+    id: 701,
+    name: 'Workers Builds: swantrust',
+    status: 'completed',
+    conclusion: 'success',
+    detailsUrl: 'https://dash.cloudflare.com/swantrust/workers/build-701',
+    htmlUrl: 'https://github.com/SwanTrust/SwanTrust-Website/runs/701',
+    appSlug: 'cloudflare-workers-and-pages',
+    appName: 'Cloudflare Workers and Pages',
+    output: {
+      title: 'Workers Builds',
+      summary:
+        'Version uploaded.\nPreview URL: https://v701-swantrust.swantrust.workers.dev\nLive URL: https://swantrust.workers.dev',
+      text: null,
+    },
+    ...overrides,
+  };
+}
+
+describe('Cloudflare Workers Builds check runs', () => {
+  beforeEach(() => {
+    clearActivePublishState();
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    clearActivePublishState();
+    window.localStorage.clear();
+  });
+
+  it('passes on Workers Builds check run, extracts Preview URL, and waits for live commit', async () => {
+    const getCheckRuns = vi
+      .fn()
+      .mockResolvedValueOnce([
+        makeWorkersCheckRun({ id: 701, status: 'completed', conclusion: 'success' }),
+      ])
+      .mockResolvedValueOnce([
+        makeWorkersCheckRun({ id: 702, status: 'completed', conclusion: 'success' }),
+      ]);
+
+    const client = makeMockClient({ getCheckRuns });
+    const stages: PublishProgressUpdate[] = [];
+
+    const outcome = await runPublishWorkflow({
+      client,
+      config: CLOUDFLARE_CONFIG,
+      draft: PUBLISHED_SITE_CONTENT,
+      note: 'Workers static deploy',
+      onProgress: (u) => stages.push(u),
+      deps: { sleep: () => Promise.resolve() },
+    });
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.previewUrl).toBe('https://v701-swantrust.swantrust.workers.dev');
+    expect(client.updateBranchRef).toHaveBeenCalledWith('live', 'sha-commit-new', false);
+    expect(stages.find((s) => s.stage === 'live')?.liveSiteUrl).toBe(
+      'https://swantrust.workers.dev',
+    );
+  });
+
+  it('waits while Workers check run is queued -> in_progress and passes when completed', async () => {
+    const getCheckRuns = vi
+      .fn()
+      .mockResolvedValueOnce([
+        makeWorkersCheckRun({
+          id: 701,
+          appSlug: null,
+          appName: null,
+          name: 'Workers Builds: swantrust',
+          status: 'queued',
+          conclusion: null,
+        }),
+      ])
+      .mockResolvedValueOnce([
+        makeWorkersCheckRun({
+          id: 701,
+          appSlug: null,
+          appName: null,
+          name: 'Workers Builds: swantrust',
+          status: 'in_progress',
+          conclusion: null,
+        }),
+      ])
+      .mockResolvedValueOnce([
+        makeWorkersCheckRun({
+          id: 701,
+          appSlug: null,
+          appName: null,
+          name: 'Workers Builds: swantrust',
+          status: 'completed',
+          conclusion: 'success',
+        }),
+      ])
+      .mockResolvedValueOnce([
+        makeWorkersCheckRun({ id: 702, status: 'completed', conclusion: 'success' }),
+      ]);
+
+    const client = makeMockClient({ getCheckRuns });
+    const outcome = await runPublishWorkflow({
+      client,
+      config: CLOUDFLARE_CONFIG,
+      draft: PUBLISHED_SITE_CONTENT,
+      onProgress: () => undefined,
+      deps: { sleep: () => Promise.resolve() },
+    });
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.previewUrl).toBe('https://v701-swantrust.swantrust.workers.dev');
+  });
+
+  it('fails on Workers check run failure without touching live and returns details_url', async () => {
+    const client = makeMockClient({
+      getCheckRuns: vi.fn().mockResolvedValue([
+        makeWorkersCheckRun({
+          status: 'completed',
+          conclusion: 'failure',
+          detailsUrl: 'https://dash.cloudflare.com/swantrust/workers/failed-701',
+        }),
+      ]),
+    });
+
+    const outcome = await runPublishWorkflow({
+      client,
+      config: CLOUDFLARE_CONFIG,
+      draft: PUBLISHED_SITE_CONTENT,
+      onProgress: () => undefined,
+      deps: { sleep: () => Promise.resolve() },
+    });
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.errorMessage).toContain('Publish failed. The website has not changed.');
+    expect(outcome.logUrl).toBe('https://dash.cloudflare.com/swantrust/workers/failed-701');
+    expect(client.updateBranchRef).not.toHaveBeenCalledWith(
+      'live',
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it('ignores failing Workers check run when host is vercel', async () => {
+    const client = makeMockClient({
+      getCheckRuns: vi.fn().mockResolvedValue([
+        makeWorkersCheckRun({
+          status: 'completed',
+          conclusion: 'failure',
+          detailsUrl: 'https://dash.cloudflare.com/swantrust/workers/failed-701',
+        }),
+      ]),
+    });
+
+    const outcome = await runPublishWorkflow({
+      client,
+      config: DEFAULT_PUBLISHING_CONFIG,
+      draft: PUBLISHED_SITE_CONTENT,
+      onProgress: () => undefined,
+      deps: { sleep: () => Promise.resolve() },
+    });
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.previewUrl).toBe('https://swantrust-preview.vercel.app');
+    expect(client.getCheckRuns).not.toHaveBeenCalled();
   });
 });

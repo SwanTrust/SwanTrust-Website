@@ -115,7 +115,7 @@ export function classifyGitHubHttpError(params: {
   if (status === 403 && context === 'checks-permission') {
     return new GitHubApiError(
       'missing-checks-permission',
-      'This GitHub key is missing the "Checks: Read-only" permission needed for Cloudflare Pages. Ask the developer to update the key permissions.',
+      'This GitHub key is missing the "Checks: Read-only" permission needed for Cloudflare Workers. Ask the developer to update the key permissions.',
       { status },
     );
   }
