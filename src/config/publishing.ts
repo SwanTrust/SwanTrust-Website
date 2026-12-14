@@ -24,7 +24,7 @@ export interface LastSuccessfulPublish {
 
 export const DEFAULT_LIVE_SITE_URLS: Record<PublishingHost, string> = {
   vercel: 'https://swantrust.vercel.app',
-  cloudflare: 'https://swantrust.pages.dev',
+  cloudflare: 'https://swantrust.workers.dev',
 };
 
 export const DEFAULT_PUBLISHING_CONFIG: PublishingConfig = {
@@ -125,7 +125,7 @@ export function validatePublishingConfig(input: Partial<PublishingConfig>): {
   }
   if (!isValidHttpUrl(merged.liveSiteUrls.cloudflare)) {
     errors.cloudflareSiteUrl =
-      'Enter a valid Cloudflare Pages URL (e.g. https://swantrust.pages.dev).';
+      'Enter a valid Cloudflare Workers URL (e.g. https://swantrust.workers.dev).';
   }
   if (!isValidHttpUrl(merged.liveSiteUrl)) {
     errors.liveSiteUrl = 'Enter a valid website URL.';

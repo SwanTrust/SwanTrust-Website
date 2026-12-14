@@ -214,7 +214,7 @@ export function PublishingProvider({ children }: { children: ReactNode }) {
     setPublishModalOpen(true);
     setPublishProgress({
       stage: 'testing',
-      message: `Resuming build check on ${getPublishingConfig().host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'}...`,
+      message: `Resuming build check on ${getPublishingConfig().host === 'cloudflare' ? 'Cloudflare Workers' : 'Vercel'}...`,
       commitSha: active.commitSha,
       branchName: active.publishBranch,
     });

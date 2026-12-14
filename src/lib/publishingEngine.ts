@@ -141,7 +141,7 @@ export function clearActivePublishState(): void {
 }
 
 function hostDisplayName(host: PublishingHost): string {
-  return host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel';
+  return host === 'cloudflare' ? 'Cloudflare Workers' : 'Vercel';
 }
 
 function isCloudflareCheckRun(run: GitHubCheckRun): boolean {
@@ -150,8 +150,11 @@ function isCloudflareCheckRun(run: GitHubCheckRun): boolean {
   const name = run.name.toLowerCase();
   return (
     slug.includes('cloudflare') ||
+    slug.includes('workers-builds') ||
     appName.includes('cloudflare') ||
-    name.includes('cloudflare')
+    appName.includes('workers builds') ||
+    name.includes('cloudflare') ||
+    name.includes('workers builds')
   );
 }
 
@@ -172,36 +175,54 @@ export function extractCloudflarePreviewUrl(run: GitHubCheckRun): string | undef
 
   if (!textParts) return undefined;
 
+  const isPreviewCandidate = (url: string): boolean => {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      if (
+        host === 'dash.cloudflare.com' ||
+        host === 'developers.cloudflare.com' ||
+        host === 'workers.cloudflare.com' ||
+        host === 'github.com'
+      ) {
+        return false;
+      }
+      return url !== run.detailsUrl && url !== run.htmlUrl;
+    } catch {
+      return false;
+    }
+  };
+
+  // Prefer URLs on lines mentioning preview/version first (common in Workers Builds output).
+  const lines = textParts.split(/\r?\n/);
+  for (const line of lines) {
+    if (!/preview|version/i.test(line)) continue;
+    const lineUrls = line.match(/https?:\/\/[^\s)>\]]+/g);
+    if (!lineUrls) continue;
+    const matched = lineUrls
+      .map((raw) => raw.replace(/[.,;:]+$/, ''))
+      .find((url) => isPreviewCandidate(url));
+    if (matched) {
+      return matched;
+    }
+  }
+
   const matches = textParts.match(/https?:\/\/[^\s)>\]]+/g);
   if (!matches) return undefined;
 
   const candidates = matches
     .map((raw) => raw.replace(/[.,;:]+$/, ''))
-    .filter((url) => {
-      try {
-        const host = new URL(url).hostname.toLowerCase();
-        if (
-          host === 'dash.cloudflare.com' ||
-          host === 'developers.cloudflare.com' ||
-          host === 'github.com'
-        ) {
-          return false;
-        }
-        return url !== run.detailsUrl && url !== run.htmlUrl;
-      } catch {
-        return false;
-      }
-    });
+    .filter((url) => isPreviewCandidate(url));
 
-  const pagesDev = candidates.find((url) => {
+  const hostedPreview = candidates.find((url) => {
     try {
-      return new URL(url).hostname.toLowerCase().endsWith('.pages.dev');
+      const hostname = new URL(url).hostname.toLowerCase();
+      return hostname.endsWith('.workers.dev') || hostname.endsWith('.pages.dev');
     } catch {
       return false;
     }
   });
 
-  return pagesDev ?? candidates[0];
+  return hostedPreview ?? candidates[0];
 }
 
 function evaluateCloudflareCheckRuns(runs: GitHubCheckRun[]): {

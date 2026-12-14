@@ -223,7 +223,7 @@ export function AdminPublishingAccessPage() {
               {activeConfig.owner}/{activeConfig.repo}
             </Text>
             <Text size="xs" tone="muted" measure={false}>
-              Host: {activeConfig.host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'} | Live
+              Host: {activeConfig.host === 'cloudflare' ? 'Cloudflare Workers' : 'Vercel'} | Live
               branch: {activeConfig.liveBranch}
             </Text>
             <Text size="xs" tone="muted" measure={false}>
@@ -349,7 +349,7 @@ export function AdminPublishingAccessPage() {
                   value={configDraft.host}
                   options={[
                     { value: 'vercel', label: 'Vercel' },
-                    { value: 'cloudflare', label: 'Cloudflare Pages' },
+                    { value: 'cloudflare', label: 'Cloudflare Workers' },
                   ]}
                   onChange={(e) => {
                     const nextHost = (
