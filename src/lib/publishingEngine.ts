@@ -1,7 +1,17 @@
-import { recordLastSuccessfulPublish, type PublishingConfig } from '@/config/publishing';
+import {
+  getActiveLiveSiteUrl,
+  recordLastSuccessfulPublish,
+  type PublishingConfig,
+  type PublishingHost,
+} from '@/config/publishing';
 import type { SiteContent } from '@/content/schema';
 import { parseAndMigrateContent, siteContentSchema } from '@/content/zodSchema';
-import { utf8ToBase64, type GitHubClient, type GitHubDeploymentStatus } from './githubApi';
+import {
+  utf8ToBase64,
+  type GitHubCheckRun,
+  type GitHubClient,
+  type GitHubDeploymentStatus,
+} from './githubApi';
 import { GitHubApiError, toPlainEnglishGitHubError } from './githubErrors';
 import type { StoredImageRecord } from './imageDb';
 import { blobToBase64, preparePendingMediaUploads } from './publishMedia';
@@ -130,6 +140,115 @@ export function clearActivePublishState(): void {
   }
 }
 
+function hostDisplayName(host: PublishingHost): string {
+  return host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel';
+}
+
+function isCloudflareCheckRun(run: GitHubCheckRun): boolean {
+  const slug = (run.appSlug ?? '').toLowerCase();
+  const appName = (run.appName ?? '').toLowerCase();
+  const name = run.name.toLowerCase();
+  return (
+    slug.includes('cloudflare') ||
+    appName.includes('cloudflare') ||
+    name.includes('cloudflare')
+  );
+}
+
+function isFailedCloudflareConclusion(conclusion: GitHubCheckRun['conclusion']): boolean {
+  return (
+    conclusion === 'failure' ||
+    conclusion === 'cancelled' ||
+    conclusion === 'timed_out' ||
+    conclusion === 'action_required' ||
+    conclusion === 'stale'
+  );
+}
+
+export function extractCloudflarePreviewUrl(run: GitHubCheckRun): string | undefined {
+  const textParts = [run.output?.summary, run.output?.text, run.output?.title]
+    .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+    .join('\n');
+
+  if (!textParts) return undefined;
+
+  const matches = textParts.match(/https?:\/\/[^\s)>\]]+/g);
+  if (!matches) return undefined;
+
+  const candidates = matches
+    .map((raw) => raw.replace(/[.,;:]+$/, ''))
+    .filter((url) => {
+      try {
+        const host = new URL(url).hostname.toLowerCase();
+        if (
+          host === 'dash.cloudflare.com' ||
+          host === 'developers.cloudflare.com' ||
+          host === 'github.com'
+        ) {
+          return false;
+        }
+        return url !== run.detailsUrl && url !== run.htmlUrl;
+      } catch {
+        return false;
+      }
+    });
+
+  const pagesDev = candidates.find((url) => {
+    try {
+      return new URL(url).hostname.toLowerCase().endsWith('.pages.dev');
+    } catch {
+      return false;
+    }
+  });
+
+  return pagesDev ?? candidates[0];
+}
+
+function evaluateCloudflareCheckRuns(runs: GitHubCheckRun[]): {
+  state: 'pending' | 'success' | 'failed';
+  previewUrl?: string;
+  logUrl?: string;
+} {
+  const cfRuns = runs.filter(isCloudflareCheckRun).sort((a, b) => b.id - a.id);
+  if (cfRuns.length === 0) {
+    return { state: 'pending' };
+  }
+
+  const failedRun = cfRuns.find(
+    (run) => run.status === 'completed' && isFailedCloudflareConclusion(run.conclusion),
+  );
+  if (failedRun) {
+    return {
+      state: 'failed',
+      logUrl: failedRun.detailsUrl ?? failedRun.htmlUrl ?? undefined,
+    };
+  }
+
+  const anyPending = cfRuns.some(
+    (run) => run.status === 'queued' || run.status === 'in_progress',
+  );
+  if (anyPending) {
+    const activeRun = cfRuns[0];
+    return {
+      state: 'pending',
+      logUrl: activeRun?.detailsUrl ?? activeRun?.htmlUrl ?? undefined,
+    };
+  }
+
+  const successRun = cfRuns.find(
+    (run) => run.status === 'completed' && run.conclusion === 'success',
+  );
+  if (successRun) {
+    return {
+      state: 'success',
+      previewUrl: extractCloudflarePreviewUrl(successRun),
+      logUrl: successRun.detailsUrl ?? successRun.htmlUrl ?? undefined,
+    };
+  }
+
+  return { state: 'pending' };
+}
+
 function pickVercelCommitStatuses(
   statuses: Awaited<ReturnType<GitHubClient['getCommitStatus']>>['statuses'],
 ) {
@@ -153,7 +272,35 @@ async function pollBuildResult(params: {
   const timeoutMs = config.buildTimeoutMinutes * 60 * 1000;
   const pollMs = Math.max(1, config.statusPollSeconds) * 1000;
 
-  for (;;) {
+  for (; ;) {
+    if (config.host === 'cloudflare') {
+      const runs = await client.getCheckRuns(commitSha);
+      const cfResult = evaluateCloudflareCheckRuns(runs);
+
+      if (cfResult.state === 'failed') {
+        throw new GitHubApiError(
+          'build-failed',
+          'Publish failed. The website has not changed. Your draft is safe.',
+          { logUrl: cfResult.logUrl },
+        );
+      }
+
+      if (cfResult.state === 'success') {
+        return { previewUrl: cfResult.previewUrl, logUrl: cfResult.logUrl };
+      }
+
+      if (Date.now() - startedAtMs >= timeoutMs) {
+        throw new GitHubApiError(
+          'build-timeout',
+          'Publish failed. The website has not changed. Your draft is safe.',
+          { logUrl: cfResult.logUrl },
+        );
+      }
+
+      await sleep(pollMs);
+      continue;
+    }
+
     const [commitStatus, deployments] = await Promise.all([
       client.getCommitStatus(commitSha),
       client.getDeploymentsForCommit(commitSha, environment),
@@ -218,7 +365,10 @@ async function pollBuildResult(params: {
       );
       const anySuccessDep = deploymentChecks.some((d) => d.latest?.state === 'success');
 
-      if ((anySuccessStatus && !anyPendingStatus && !anyPendingDep) || (anySuccessDep && !anyPendingStatus && !anyPendingDep)) {
+      if (
+        (anySuccessStatus && !anyPendingStatus && !anyPendingDep) ||
+        (anySuccessDep && !anyPendingStatus && !anyPendingDep)
+      ) {
         return { previewUrl, logUrl };
       }
     }
@@ -317,12 +467,10 @@ async function finishLivePromotion(params: {
       commitSha,
       config,
       startedAtMs: now().getTime(),
-      environment: 'Production',
+      environment: config.host === 'vercel' ? 'Production' : undefined,
       sleep,
     });
   } catch (err) {
-    // If Vercel already promoted the prebuilt commit without creating a new Production deployment
-    // status within timeout, or failed during production deployment:
     if (err instanceof GitHubApiError && err.code === 'build-failed') {
       clearActivePublishState();
       onProgress({
@@ -354,13 +502,14 @@ async function finishLivePromotion(params: {
 
   await cleanupOldPublishBranches(client, config, commitSha);
 
+  const liveSiteUrl = getActiveLiveSiteUrl(config);
   onProgress({
     stage: 'live',
     message: 'Your updates are now live.',
     commitSha,
     branchName: publishBranch,
     previewUrl,
-    liveSiteUrl: config.liveSiteUrl,
+    liveSiteUrl,
   });
 
   return {
@@ -526,7 +675,7 @@ export async function runPublishWorkflow(params: {
 
     onProgress({
       stage: 'testing',
-      message: 'Testing the build on Vercel...',
+      message: `Testing the build on ${hostDisplayName(config.host)}...`,
       commitSha,
       branchName: publishBranch,
     });
@@ -597,7 +746,7 @@ export async function resumePendingPublish(params: {
   try {
     onProgress({
       stage: 'testing',
-      message: 'Resuming build check on Vercel...',
+      message: `Resuming build check on ${hostDisplayName(config.host)}...`,
       commitSha: active.commitSha,
       branchName: active.publishBranch,
     });
@@ -687,42 +836,56 @@ export async function fetchPublishHistory(
 
   for (const branch of sorted) {
     try {
-      const [commits, status, deployments] = await Promise.all([
-        client.listCommits(branch.sha, 3),
-        client.getCommitStatus(branch.sha),
-        client.getDeploymentsForCommit(branch.sha),
-      ]);
+      const commits = await client.listCommits(branch.sha, 3);
+      let previewUrl: string | null = null;
 
-      const depStatuses = await Promise.all(
-        deployments.map((d) => client.getDeploymentStatuses(d.id)),
-      );
-      const latestDeps = depStatuses.map((list) => list[0]).filter(Boolean);
-      const commitStatuses = pickVercelCommitStatuses(status.statuses);
+      if (config.host === 'cloudflare') {
+        const runs = await client.getCheckRuns(branch.sha);
+        const cfResult = evaluateCloudflareCheckRuns(runs);
+        if (cfResult.state === 'failed') {
+          continue;
+        }
+        if (cfResult.state !== 'success' && branch.sha !== liveRef.sha) {
+          continue;
+        }
+        previewUrl = cfResult.previewUrl ?? null;
+      } else {
+        const [status, deployments] = await Promise.all([
+          client.getCommitStatus(branch.sha),
+          client.getDeploymentsForCommit(branch.sha),
+        ]);
 
-      const hasFailure =
-        commitStatuses.some((s) => s.state === 'failure' || s.state === 'error') ||
-        latestDeps.some((s) => s?.state === 'failure' || s?.state === 'error');
-      const hasSuccess =
-        commitStatuses.some((s) => s.state === 'success') ||
-        latestDeps.some((s) => s?.state === 'success') ||
-        branch.sha === liveRef.sha;
+        const depStatuses = await Promise.all(
+          deployments.map((d) => client.getDeploymentStatuses(d.id)),
+        );
+        const latestDeps = depStatuses.map((list) => list[0]).filter(Boolean);
+        const commitStatuses = pickVercelCommitStatuses(status.statuses);
 
-      if (hasFailure || !hasSuccess) {
-        continue;
+        const hasFailure =
+          commitStatuses.some((s) => s.state === 'failure' || s.state === 'error') ||
+          latestDeps.some((s) => s?.state === 'failure' || s?.state === 'error');
+        const hasSuccess =
+          commitStatuses.some((s) => s.state === 'success') ||
+          latestDeps.some((s) => s?.state === 'success') ||
+          branch.sha === liveRef.sha;
+
+        if (hasFailure || !hasSuccess) {
+          continue;
+        }
+
+        previewUrl =
+          latestDeps.find((s) => s?.environmentUrl)?.environmentUrl ??
+          commitStatuses.find((s) => s.targetUrl)?.targetUrl ??
+          null;
       }
 
       const headCommit = commits[0];
       const secondCommit = commits[1];
       const codeUpdated = Boolean(
         headCommit &&
-          (headCommit.parents.length > 1 ||
-            (secondCommit && secondCommit.parents.length > 1)),
+        (headCommit.parents.length > 1 ||
+          (secondCommit && secondCommit.parents.length > 1)),
       );
-
-      const previewUrl =
-        latestDeps.find((s) => s?.environmentUrl)?.environmentUrl ??
-        commitStatuses.find((s) => s.targetUrl)?.targetUrl ??
-        null;
 
       items.push({
         branchName: branch.branchName,
@@ -770,7 +933,7 @@ export async function restorePublishedVersion(params: {
       commitSha: targetSha,
       config,
       startedAtMs: now().getTime(),
-      environment: 'Production',
+      environment: config.host === 'vercel' ? 'Production' : undefined,
       sleep,
     });
 
@@ -790,7 +953,7 @@ export async function restorePublishedVersion(params: {
       message: 'Restored version is now live.',
       commitSha: targetSha,
       branchName,
-      liveSiteUrl: config.liveSiteUrl,
+      liveSiteUrl: getActiveLiveSiteUrl(config),
     });
 
     return {
@@ -835,7 +998,7 @@ export async function republishLatestCode(params: {
         stage: 'live',
         message: 'Live already includes the latest code.',
         commitSha: baseLiveSha,
-        liveSiteUrl: config.liveSiteUrl,
+        liveSiteUrl: getActiveLiveSiteUrl(config),
       });
       return { ok: true, alreadyUpToDate: true, commitSha: baseLiveSha };
     }
@@ -879,7 +1042,7 @@ export async function republishLatestCode(params: {
         stage: 'live',
         message: 'Live already includes the latest code.',
         commitSha: baseLiveSha,
-        liveSiteUrl: config.liveSiteUrl,
+        liveSiteUrl: getActiveLiveSiteUrl(config),
       });
       return { ok: true, alreadyUpToDate: true, commitSha: baseLiveSha };
     }
@@ -904,7 +1067,7 @@ export async function republishLatestCode(params: {
 
     onProgress({
       stage: 'testing',
-      message: 'Testing the combined build on Vercel...',
+      message: `Testing the combined build on ${hostDisplayName(config.host)}...`,
       commitSha,
       branchName: publishBranch,
     });

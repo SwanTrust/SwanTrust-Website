@@ -11,7 +11,9 @@ When you open `/#/admin` on a new browser or laptop, you will see **Set up this 
 3. **PIN (6 digits)** and **Confirm PIN**: Choose a 6-digit number you will remember.
 4. Click **Test key and save device**.
 
-Your GitHub key is encrypted with your PIN and saved only on this device. Neither the plain key nor your PIN is ever stored in plain text.
+Your GitHub key is encrypted with your PIN and saved only on this device **for the website address you are currently visiting** (for example `swantrust.vercel.app` vs `swantrust.pages.dev` or a custom domain). If you open `/#/admin` on a new website address, you must set up the device key and PIN again on that new address.
+
+Note: If your site uses **Cloudflare Pages**, your GitHub key must also include the **Checks: Read-only** permission (the developer sets this up when creating the key).
 
 ## 2. Unlocking and Locking
 
@@ -34,7 +36,7 @@ Your GitHub key is encrypted with your PIN and saved only on this device. Neithe
 3. Click **Start Publish** and watch the progress steps:
    - **Preparing**: Checks all text and images.
    - **Saving to GitHub**: Uploads new photos and saves your content to a temporary publish copy.
-   - **Testing the build**: Waits for Vercel to build and check the site.
+   - **Testing the build**: Waits for the selected host (Vercel or Cloudflare Pages) to build and check the site.
    - **Making it live**: Updates the live website once the test build passes.
    - **Live**: Shows a **View website** button to see your live changes.
 
@@ -46,7 +48,7 @@ If **Publish failed** appears:
 
 - **The live website did NOT change.** Visitors still see the previous working website.
 - **Your draft is safe.** None of your edits were lost.
-- Click **View Vercel build log** (if shown) or contact the developer so they can inspect the temporary publish copy.
+- Click **View Vercel build log** or **View Cloudflare build log** (if shown), or contact the developer so they can inspect the temporary publish copy.
 
 ## 6. Version History and Restore
 
@@ -75,3 +77,4 @@ Open **Publishing Access** in the sidebar:
 - **Forgot PIN**: Click **Remove key from this device** (also available on the PIN unlock screen), then set up the device again with your GitHub key and a new PIN.
 - **Lost or stolen device**: Contact the developer immediately and ask them to delete that device's GitHub key in GitHub.
 - **Key expiring soon**: A warning banner appears 14 days before your key expires. Ask the developer for a new key, then click **Replace key** in Publishing Access.
+- **Choosing or switching hosting provider**: Under **Publishing Settings**, turn on **Advanced** only if the developer instructs you, select **Vercel** or **Cloudflare Pages** as the **Hosting provider**, check the live URL, and click **Save settings on this device** (or **Reset to defaults** to return to Vercel).

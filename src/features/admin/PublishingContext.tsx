@@ -100,7 +100,7 @@ export function PublishingProvider({ children }: { children: ReactNode }) {
           setPublishNote('');
           showToast({
             title: 'Website is now live',
-            description: 'Changes were tested on Vercel and promoted to the live branch.',
+            description: 'Changes were tested and promoted to the live branch.',
             variant: 'success',
           });
         } else if (!outcome.ok) {
@@ -214,7 +214,7 @@ export function PublishingProvider({ children }: { children: ReactNode }) {
     setPublishModalOpen(true);
     setPublishProgress({
       stage: 'testing',
-      message: 'Resuming build check on Vercel...',
+      message: `Resuming build check on ${getPublishingConfig().host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'}...`,
       commitSha: active.commitSha,
       branchName: active.publishBranch,
     });
