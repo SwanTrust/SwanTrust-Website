@@ -122,6 +122,9 @@ export function Footer({
             Admin console
           </Link>
         </div>
+        <Text size="xs" tone="inverse" measure={false} className={styles.versionText}>
+          Version 1.1
+        </Text>
       </Container>
     </FooterTag>
   );

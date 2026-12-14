@@ -123,6 +123,11 @@
   color: var(--color-gold);
 }
 
+.versionText {
+  margin-top: var(--space-3);
+  color: var(--color-dark-muted);
+}
+
 @media (max-width: 900px) {
   .topGrid {
     grid-template-columns: 1fr;
