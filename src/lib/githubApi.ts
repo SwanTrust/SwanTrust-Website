@@ -51,8 +51,34 @@ export interface GitHubBranchRef {
   sha: string;
 }
 
+export interface GitHubCheckRun {
+  id: number;
+  name: string;
+  status: 'queued' | 'in_progress' | 'completed';
+  conclusion:
+    | 'success'
+    | 'failure'
+    | 'neutral'
+    | 'cancelled'
+    | 'skipped'
+    | 'timed_out'
+    | 'action_required'
+    | 'stale'
+    | null;
+  detailsUrl: string | null;
+  htmlUrl: string | null;
+  appSlug: string | null;
+  appName: string | null;
+  output: {
+    title: string | null;
+    summary: string | null;
+    text: string | null;
+  } | null;
+}
+
 export interface GitHubClient {
   testRepoAccess: () => Promise<GitHubRepoAccessInfo>;
+  testCheckRunsAccess: (refOrSha?: string) => Promise<void>;
   getBranchRef: (branch: string) => Promise<GitHubBranchRef>;
   getRepoCommit: (refOrSha: string) => Promise<GitHubCommitDetail>;
   listCommits: (refOrSha: string, perPage?: number) => Promise<GitHubCommitDetail[]>;
@@ -76,6 +102,7 @@ export interface GitHubClient {
   updateBranchRef: (branchName: string, sha: string, force?: boolean) => Promise<void>;
   getFileText: (path: string, ref: string) => Promise<string>;
   getCommitStatus: (sha: string) => Promise<GitHubCommitStatusSummary>;
+  getCheckRuns: (sha: string) => Promise<GitHubCheckRun[]>;
   getDeploymentsForCommit: (sha: string, environment?: string) => Promise<GitHubDeployment[]>;
   getDeploymentStatuses: (deploymentId: number) => Promise<GitHubDeploymentStatus[]>;
   listMatchingBranches: (prefix: string) => Promise<GitHubBranchRef[]>;
@@ -125,7 +152,7 @@ export function createGitHubClient(
     options: {
       method?: string;
       body?: unknown;
-      context?: 'repo-check' | 'merge' | 'update-live' | 'general';
+      context?: 'repo-check' | 'checks-permission' | 'merge' | 'update-live' | 'general';
       allow204?: boolean;
     } = {},
   ): Promise<{ data: unknown; headers: Headers; status: number }> {
@@ -207,12 +234,26 @@ export function createGitHubClient(
       }
 
       const expiresAt = headers.get('github-authentication-token-expiration');
+      if (config.host === 'cloudflare') {
+        await request(
+          `${repoPath}/commits/${encodeURIComponent(data.default_branch)}/check-runs?per_page=1`,
+          { context: 'checks-permission' },
+        );
+      }
+
       return {
         fullName: data.full_name,
         defaultBranch: data.default_branch,
         canPush,
         expiresAt: expiresAt && expiresAt.trim().length > 0 ? expiresAt.trim() : null,
       };
+    },
+
+    async testCheckRunsAccess(refOrSha = config.codeBranch) {
+      await request(
+        `${repoPath}/commits/${encodeURIComponent(refOrSha)}/check-runs?per_page=1`,
+        { context: 'checks-permission' },
+      );
     },
 
     async getBranchRef(branch) {
@@ -388,6 +429,55 @@ export function createGitHubClient(
           description: s.description,
         })),
       };
+    },
+
+    async getCheckRuns(sha) {
+      const res = await request(
+        `${repoPath}/commits/${encodeURIComponent(sha)}/check-runs?per_page=100`,
+        { context: 'checks-permission' },
+      );
+      const data = res.data as {
+        check_runs: Array<{
+          id: number;
+          name: string;
+          status: 'queued' | 'in_progress' | 'completed';
+          conclusion:
+            | 'success'
+            | 'failure'
+            | 'neutral'
+            | 'cancelled'
+            | 'skipped'
+            | 'timed_out'
+            | 'action_required'
+            | 'stale'
+            | null;
+          details_url: string | null;
+          html_url: string | null;
+          app?: { slug?: string | null; name?: string | null } | null;
+          output?: {
+            title?: string | null;
+            summary?: string | null;
+            text?: string | null;
+          } | null;
+        }>;
+      };
+      return data.check_runs.map((run) => ({
+        id: run.id,
+        name: run.name,
+        status: run.status,
+        conclusion: run.conclusion,
+        detailsUrl: run.details_url,
+        htmlUrl: run.html_url,
+        appSlug: run.app?.slug ?? null,
+        appName: run.app?.name ?? null,
+        output: run.output
+          ? {
+              title: run.output.title ?? null,
+              summary: run.output.summary ?? null,
+              text: run.output.text ?? null,
+            }
+          : null,
+      }));
     },
 
     async getDeploymentsForCommit(sha, environment) {

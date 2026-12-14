@@ -3,10 +3,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PUBLISHING_CONFIG } from '@/config/publishing';
+import {
+  DEFAULT_PUBLISHING_CONFIG,
+  getActiveLiveSiteUrl,
+  validatePublishingConfig,
+  type PublishingConfig,
+} from '@/config/publishing';
 import { PUBLISHED_SITE_CONTENT } from '@/content/published';
 import type { SiteContent } from '@/content/schema';
-import type { GitHubClient, GitHubCommitDetail } from './githubApi';
+import {
+  createGitHubClient,
+  type GitHubCheckRun,
+  type GitHubClient,
+  type GitHubCommitDetail,
+} from './githubApi';
 import { GitHubApiError } from './githubErrors';
 import type { StoredImageRecord } from './imageDb';
 import { resolveImageSrc } from './images';
@@ -30,6 +40,7 @@ function makeMockClient(overrides: Partial<GitHubClient> = {}): GitHubClient {
       canPush: true,
       expiresAt: null,
     }),
+    testCheckRunsAccess: vi.fn().mockResolvedValue(undefined),
     getBranchRef: vi.fn().mockImplementation((branch: string) =>
       Promise.resolve({
         ref: `refs/heads/${branch}`,
@@ -89,6 +100,7 @@ function makeMockClient(overrides: Partial<GitHubClient> = {}): GitHubClient {
         },
       ],
     }),
+    getCheckRuns: vi.fn().mockResolvedValue([]),
     getDeploymentsForCommit: vi.fn().mockResolvedValue([
       { id: 101, environment: 'Preview', sha: 'sha-commit-new', ref: 'publish/test' },
       { id: 102, environment: 'Production', sha: 'sha-commit-new', ref: 'live' },
@@ -449,5 +461,286 @@ describe('Publishing engine (mocked GitHub API)', () => {
     });
     expect(republished.ok).toBe(true);
     expect(client.updateBranchRef).toHaveBeenCalledWith('live', 'sha-merge-1', false);
+  });
+});
+
+function makeCloudflareCheckRun(overrides: Partial<GitHubCheckRun> = {}): GitHubCheckRun {
+  return {
+    id: 501,
+    name: 'Cloudflare Pages',
+    status: 'completed',
+    conclusion: 'success',
+    detailsUrl: 'https://dash.cloudflare.com/swantrust/pages/build-501',
+    htmlUrl: 'https://github.com/SwanTrust/SwanTrust-Website/runs/501',
+    appSlug: 'cloudflare-pages',
+    appName: 'Cloudflare Pages',
+    output: {
+      title: 'Cloudflare Pages deployment',
+      summary: 'Deployment ready: [Visit Preview](https://abc123.swantrust.pages.dev)',
+      text: null,
+    },
+    ...overrides,
+  };
+}
+
+const CLOUDFLARE_CONFIG: PublishingConfig = {
+  ...DEFAULT_PUBLISHING_CONFIG,
+  host: 'cloudflare',
+  liveSiteUrl: DEFAULT_PUBLISHING_CONFIG.liveSiteUrls.cloudflare,
+};
+
+describe('Cloudflare Pages publishing, config, and host isolation', () => {
+  beforeEach(() => {
+    clearActivePublishState();
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    clearActivePublishState();
+    window.localStorage.clear();
+  });
+
+  it('defaults host to vercel and resolves per-host liveSiteUrls', () => {
+    expect(DEFAULT_PUBLISHING_CONFIG.host).toBe('vercel');
+    expect(getActiveLiveSiteUrl(DEFAULT_PUBLISHING_CONFIG)).toBe('https://swantrust.vercel.app');
+
+    const cfValidated = validatePublishingConfig({ host: 'cloudflare' });
+    expect(cfValidated.valid).toBe(true);
+    expect(getActiveLiveSiteUrl(cfValidated.normalized)).toBe('https://swantrust.pages.dev');
+  });
+
+  it('checks Checks: Read-only permission when host is cloudflare and skips it for vercel', async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith('/repos/SwanTrust/SwanTrust-Website')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              full_name: 'SwanTrust/SwanTrust-Website',
+              default_branch: 'main',
+              permissions: { push: true },
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes('/check-runs')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ message: 'Resource not accessible by personal access token' }),
+            { status: 403 },
+          ),
+        );
+      }
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    });
+
+    const vercelClient = createGitHubClient(
+      'github_pat_test',
+      DEFAULT_PUBLISHING_CONFIG,
+      fetchMock,
+    );
+    await expect(vercelClient.testRepoAccess()).resolves.toMatchObject({ canPush: true });
+
+    const cfClient = createGitHubClient(
+      'github_pat_test',
+      CLOUDFLARE_CONFIG,
+      fetchMock,
+    );
+    await expect(cfClient.testRepoAccess()).rejects.toThrow(/Checks: Read-only/i);
+  });
+
+  it('Cloudflare pass + live wait: waits for queued -> in_progress -> completed, skips deployments, shows Cloudflare URL', async () => {
+    const getCheckRuns = vi
+      .fn()
+      .mockResolvedValueOnce([
+        makeCloudflareCheckRun({ id: 501, status: 'queued', conclusion: null }),
+      ])
+      .mockResolvedValueOnce([
+        makeCloudflareCheckRun({ id: 501, status: 'in_progress', conclusion: null }),
+      ])
+      .mockResolvedValueOnce([
+        makeCloudflareCheckRun({ id: 501, status: 'completed', conclusion: 'success' }),
+      ])
+      // Live commit check run after fast-forwarding live branch
+      .mockResolvedValueOnce([
+        makeCloudflareCheckRun({ id: 502, status: 'in_progress', conclusion: null }),
+      ])
+      .mockResolvedValueOnce([
+        makeCloudflareCheckRun({ id: 502, status: 'completed', conclusion: 'success' }),
+      ]);
+
+    const client = makeMockClient({ getCheckRuns });
+    const stages: PublishProgressUpdate[] = [];
+
+    const outcome = await runPublishWorkflow({
+      client,
+      config: CLOUDFLARE_CONFIG,
+      draft: PUBLISHED_SITE_CONTENT,
+      note: 'Cloudflare test',
+      onProgress: (u) => stages.push(u),
+      deps: { sleep: () => Promise.resolve() },
+    });
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.previewUrl).toBe('https://abc123.swantrust.pages.dev');
+    expect(client.getDeploymentsForCommit).not.toHaveBeenCalled();
+    expect(client.getCommitStatus).not.toHaveBeenCalled();
+    expect(client.updateBranchRef).toHaveBeenCalledWith('live', 'sha-commit-new', false);
+    const liveEvent = stages.find((s) => s.stage === 'live');
+    expect(liveEvent?.liveSiteUrl).toBe('https://swantrust.pages.dev');
+  });
+
+  it('Cloudflare fail (failure, cancelled, timed_out) does not move live and uses details_url as logUrl', async () => {
+    for (const conclusion of ['failure', 'cancelled', 'timed_out'] as const) {
+      const client = makeMockClient({
+        getCheckRuns: vi.fn().mockResolvedValue([
+          makeCloudflareCheckRun({
+            status: 'completed',
+            conclusion,
+            detailsUrl: `https://dash.cloudflare.com/log-${conclusion}`,
+          }),
+        ]),
+      });
+
+      const outcome = await runPublishWorkflow({
+        client,
+        config: CLOUDFLARE_CONFIG,
+        draft: PUBLISHED_SITE_CONTENT,
+        onProgress: () => undefined,
+        deps: { sleep: () => Promise.resolve() },
+      });
+
+      expect(outcome.ok).toBe(false);
+      expect(outcome.errorMessage).toContain('Publish failed. The website has not changed.');
+      expect(outcome.logUrl).toBe(`https://dash.cloudflare.com/log-${conclusion}`);
+      expect(client.updateBranchRef).not.toHaveBeenCalledWith(
+        'live',
+        expect.anything(),
+        expect.anything(),
+      );
+    }
+  });
+
+  it('Cloudflare timeout while queued does not touch live', async () => {
+    let clock = 2_000_000;
+    const client = makeMockClient({
+      getCheckRuns: vi.fn().mockResolvedValue([
+        makeCloudflareCheckRun({ status: 'queued', conclusion: null }),
+      ]),
+    });
+
+    const outcome = await runPublishWorkflow({
+      client,
+      config: { ...CLOUDFLARE_CONFIG, buildTimeoutMinutes: 1, statusPollSeconds: 2 },
+      draft: PUBLISHED_SITE_CONTENT,
+      onProgress: () => undefined,
+      deps: {
+        now: () => {
+          clock += 40_000;
+          return new Date(clock);
+        },
+        sleep: () => Promise.resolve(),
+      },
+    });
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.errorMessage).toContain('Publish failed. The website has not changed.');
+    expect(client.updateBranchRef).not.toHaveBeenCalledWith(
+      'live',
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it('host isolation: with host vercel, a failing Cloudflare check run is ignored and publish passes', async () => {
+    const client = makeMockClient({
+      getCheckRuns: vi.fn().mockResolvedValue([
+        makeCloudflareCheckRun({
+          status: 'completed',
+          conclusion: 'failure',
+          detailsUrl: 'https://dash.cloudflare.com/broken',
+        }),
+      ]),
+    });
+
+    const outcome = await runPublishWorkflow({
+      client,
+      config: DEFAULT_PUBLISHING_CONFIG,
+      draft: PUBLISHED_SITE_CONTENT,
+      onProgress: () => undefined,
+      deps: { sleep: () => Promise.resolve() },
+    });
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.previewUrl).toBe('https://swantrust-preview.vercel.app');
+    expect(client.getCheckRuns).not.toHaveBeenCalled();
+  });
+
+  it('host isolation: with host cloudflare, a failing Vercel status & deployment are ignored and publish passes', async () => {
+    const client = makeMockClient({
+      getCommitStatus: vi.fn().mockResolvedValue({
+        state: 'failure',
+        statuses: [
+          {
+            context: 'Vercel',
+            state: 'failure',
+            targetUrl: 'https://vercel.com/broken',
+            description: 'Failed',
+          },
+        ],
+      }),
+      getDeploymentStatuses: vi.fn().mockResolvedValue([
+        {
+          state: 'failure',
+          targetUrl: 'https://vercel.com/broken',
+          environmentUrl: null,
+          logUrl: 'https://vercel.com/broken',
+          description: 'Failed',
+        },
+      ]),
+      getCheckRuns: vi.fn().mockResolvedValue([
+        makeCloudflareCheckRun({ status: 'completed', conclusion: 'success' }),
+      ]),
+    });
+
+    const outcome = await runPublishWorkflow({
+      client,
+      config: CLOUDFLARE_CONFIG,
+      draft: PUBLISHED_SITE_CONTENT,
+      onProgress: () => undefined,
+      deps: { sleep: () => Promise.resolve() },
+    });
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.previewUrl).toBe('https://abc123.swantrust.pages.dev');
+    expect(client.getCommitStatus).not.toHaveBeenCalled();
+    expect(client.getDeploymentsForCommit).not.toHaveBeenCalled();
+  });
+
+  it('reads Cloudflare preview URL in Version History when host is cloudflare', async () => {
+    const client = makeMockClient({
+      listMatchingBranches: vi.fn().mockResolvedValue([
+        {
+          ref: 'refs/heads/publish/2026-12-14-1600-cf01',
+          branchName: 'publish/2026-12-14-1600-cf01',
+          sha: 'sha-live-1',
+        },
+      ]),
+      getCheckRuns: vi.fn().mockResolvedValue([
+        makeCloudflareCheckRun({
+          status: 'completed',
+          conclusion: 'success',
+          output: {
+            title: 'Cloudflare Pages',
+            summary: 'Preview available at https://cf01.swantrust.pages.dev',
+            text: null,
+          },
+        }),
+      ]),
+    });
+
+    const history = await fetchPublishHistory(client, CLOUDFLARE_CONFIG);
+    expect(history).toHaveLength(1);
+    expect(history[0]?.previewUrl).toBe('https://cf01.swantrust.pages.dev');
   });
 });

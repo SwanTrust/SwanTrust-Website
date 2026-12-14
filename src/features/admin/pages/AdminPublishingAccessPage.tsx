@@ -15,6 +15,7 @@ import {
   Icon,
   IconButton,
   Modal,
+  Select,
   Switch,
   Tag,
   Text,
@@ -23,6 +24,7 @@ import {
 } from '@/components/ui';
 import {
   DEFAULT_PUBLISHING_CONFIG,
+  getActiveLiveSiteUrl,
   getLastSuccessfulPublish,
   getPublishingConfig,
   hasCustomPublishingConfig,
@@ -30,6 +32,8 @@ import {
   savePublishingConfigOverride,
   validatePublishingConfig,
   type PublishingConfig,
+  type PublishingConfigField,
+  type PublishingHost,
 } from '@/config/publishing';
 import { createGitHubClient } from '@/lib/githubApi';
 import { toPlainEnglishGitHubError } from '@/lib/githubErrors';
@@ -73,7 +77,7 @@ export function AdminPublishingAccessPage() {
   const [advancedOpen, setAdvancedOpen] = useState(() => hasCustomPublishingConfig());
   const [configDraft, setConfigDraft] = useState<PublishingConfig>(() => getPublishingConfig());
   const [configErrors, setConfigErrors] = useState<
-    Partial<Record<keyof PublishingConfig, string>>
+    Partial<Record<PublishingConfigField, string>>
   >({});
 
   const refreshMetadata = () => {
@@ -213,13 +217,17 @@ export function AdminPublishingAccessPage() {
 
           <div className={styles.statCard}>
             <Text size="xs" tone="muted" measure={false}>
-              Connected repository
+              Connected repository &amp; host
             </Text>
             <Text size="base" weight="semibold" measure={false}>
               {activeConfig.owner}/{activeConfig.repo}
             </Text>
             <Text size="xs" tone="muted" measure={false}>
-              Live branch: {activeConfig.liveBranch}
+              Host: {activeConfig.host === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'} | Live
+              branch: {activeConfig.liveBranch}
+            </Text>
+            <Text size="xs" tone="muted" measure={false}>
+              Live URL: {getActiveLiveSiteUrl(activeConfig)}
             </Text>
           </div>
 
@@ -335,6 +343,26 @@ export function AdminPublishingAccessPage() {
 
           <form className={styles.stack} onSubmit={handleSaveConfig}>
             <div className={styles.gridTwo}>
+              <Field label="Hosting provider" error={configErrors.host}>
+                <Select
+                  disabled={!advancedOpen}
+                  value={configDraft.host}
+                  options={[
+                    { value: 'vercel', label: 'Vercel' },
+                    { value: 'cloudflare', label: 'Cloudflare Pages' },
+                  ]}
+                  onChange={(e) => {
+                    const nextHost = (
+                      e.target.value === 'cloudflare' ? 'cloudflare' : 'vercel'
+                    ) satisfies PublishingHost;
+                    setConfigDraft({
+                      ...configDraft,
+                      host: nextHost,
+                      liveSiteUrl: configDraft.liveSiteUrls[nextHost],
+                    });
+                  }}
+                />
+              </Field>
               <Field label="GitHub owner" error={configErrors.owner}>
                 <TextInput
                   disabled={!advancedOpen}
@@ -372,11 +400,32 @@ export function AdminPublishingAccessPage() {
                   }
                 />
               </Field>
-              <Field label="Live website URL" error={configErrors.liveSiteUrl}>
+              <Field label="Vercel live website URL" error={configErrors.vercelSiteUrl}>
                 <TextInput
                   disabled={!advancedOpen}
-                  value={configDraft.liveSiteUrl}
-                  onChange={(e) => setConfigDraft({ ...configDraft, liveSiteUrl: e.target.value })}
+                  value={configDraft.liveSiteUrls.vercel}
+                  onChange={(e) => {
+                    const nextUrls = { ...configDraft.liveSiteUrls, vercel: e.target.value };
+                    setConfigDraft({
+                      ...configDraft,
+                      liveSiteUrls: nextUrls,
+                      liveSiteUrl: nextUrls[configDraft.host],
+                    });
+                  }}
+                />
+              </Field>
+              <Field label="Cloudflare live website URL" error={configErrors.cloudflareSiteUrl}>
+                <TextInput
+                  disabled={!advancedOpen}
+                  value={configDraft.liveSiteUrls.cloudflare}
+                  onChange={(e) => {
+                    const nextUrls = { ...configDraft.liveSiteUrls, cloudflare: e.target.value };
+                    setConfigDraft({
+                      ...configDraft,
+                      liveSiteUrls: nextUrls,
+                      liveSiteUrl: nextUrls[configDraft.host],
+                    });
+                  }}
                 />
               </Field>
             </div>

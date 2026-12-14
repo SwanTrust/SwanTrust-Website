@@ -12,8 +12,8 @@ This guide covers the branching, deployment, rollback, and GitHub key workflow f
 
 - `main`: Developer code only.
 - `feature/...`: Developer work branches.
-- `publish/YYYY-MM-DD-HHmm-<short id>`: Created automatically from `live` on each admin Publish or Republish, merged with `main`, and verified by Vercel. Up to 20 newest branches are kept (the branch `live` points to is never deleted).
-- `live`: Production branch tracked by Vercel (`https://swantrust.vercel.app`).
+- `publish/YYYY-MM-DD-HHmm-<short id>`: Created automatically from `live` on each admin Publish or Republish, merged with `main`, and verified by the selected host (Vercel or Cloudflare Pages). Up to 20 newest branches are kept (the branch `live` points to is never deleted).
+- `live`: Production branch tracked by Vercel (`https://swantrust.vercel.app`) and/or Cloudflare Pages (`https://swantrust.pages.dev`).
 
 ## Standard Code Workflow
 
@@ -39,7 +39,32 @@ This guide covers the branching, deployment, rollback, and GitHub key workflow f
    ```
    Push the `feature/...` branch and verify the automatic Vercel Preview deployment.
 3. **Merge into `main`**: Merge the tested `feature/...` branch into `main` (via PR or local merge).
-4. **Ship to production**: Open `/#/admin/history` (**Version History**), verify the latest `main` commit shown under **Republish Latest Code**, and click **Republish latest code**. This creates a `publish/...` branch from `live`, merges `main`, waits for Vercel's build check, and fast-forwards `live`.
+4. **Ship to production**: Open `/#/admin/history` (**Version History**), verify the latest `main` commit shown under **Republish Latest Code**, and click **Republish latest code**. This creates a `publish/...` branch from `live`, merges `main`, waits for the selected host's build check, and fast-forwards `live`.
+
+## Hosting Setup & Choosing Vercel vs Cloudflare Pages
+
+- **Default host**: `src/config/publishing.ts` defaults to `host: 'vercel'` (`https://swantrust.vercel.app`).
+- **Choosing a host**:
+  - **Code default**: Change `host` in `src/config/publishing.ts` to `'vercel'` or `'cloudflare'` (and set `DEFAULT_LIVE_SITE_URLS` if a custom domain is used), then ship through `main` -> **Republish latest code**.
+  - **Per-device override**: Open `/#/admin/publishing` (**Publishing Access**) -> turn on **Advanced** -> select **Vercel** or **Cloudflare Pages** -> verify the **Vercel live website URL** / **Cloudflare live website URL** -> **Save settings on this device** (or **Reset to defaults**).
+- **Host isolation**: Only the selected host decides whether a build passes or fails. When `host` is `'vercel'`, Cloudflare check runs are ignored; when `host` is `'cloudflare'`, Vercel commit statuses and deployments are ignored.
+
+### Cloudflare Pages Setup
+
+1. In Cloudflare Dashboard -> **Workers & Pages -> Create -> Pages -> Connect to Git**, connect **`SwanTrust/SwanTrust-Website`**.
+2. Configure build settings:
+   - **Production branch**: `live`
+   - **Preview deployments**: All non-production branches (so `publish/...` and `feature/...` branches build automatically)
+   - **Build command**: `npm run build`
+   - **Build output directory**: `dist`
+   - **Environment variables (Production & Preview)**: `NODE_VERSION` = `22`
+3. Note that Cloudflare Pages builds one commit at a time (queued builds wait within `buildTimeoutMinutes`, default 10 minutes) and reports results via GitHub Check Runs (`GET /repos/{owner}/{repo}/commits/{sha}/check-runs`), not GitHub Deployments.
+4. **New website address reminder**: Encrypted GitHub keys are stored in browser IndexedDB per origin. When opening `/#/admin` on a new Cloudflare `.pages.dev` or custom domain URL for the first time, the admin must set up the device key and PIN again on that address.
+
+### Stopping Cloudflare Pages
+
+1. Switch `host` back to `'vercel'` in `src/config/publishing.ts` (and/or click **Reset to defaults** in Publishing Access -> Advanced on admin devices).
+2. In the Cloudflare Dashboard, delete the Cloudflare Pages project or disconnect its GitHub repository integration.
 
 ## Undoing a Code Change
 
@@ -63,7 +88,8 @@ You have two options depending on whether you want to revert content too:
 6. **Repository permissions**:
    - **Contents**: **Read and write** (needed to create branches, commit `content/site.json` and `public/uploads/`, merge `main`, and update `live`).
    - **Commit statuses**: **Read-only** (needed to wait for Vercel commit status checks).
-   - **Deployments**: **Read-only** (needed to read preview URLs and production deployment status).
+   - **Deployments**: **Read-only** (needed to read Vercel preview URLs and production deployment status).
+   - **Checks**: **Read-only** (required when using **Cloudflare Pages** so the browser can read Cloudflare check runs and preview URLs).
    - **Metadata**: Read-only (included automatically).
 7. Generate the token (`github_pat_...`), deliver it securely to the admin, and if the `SwanTrust` organisation requires token approval, approve it in **Organisation Settings -> Personal access tokens -> Pending requests**.
 

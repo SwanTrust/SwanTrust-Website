@@ -1,5 +1,6 @@
 import { CheckCircle2, Circle, ExternalLink, Loader2, UploadCloud, XCircle } from 'lucide-react';
 import { Button, Field, Icon, Modal, Text, TextInput } from '@/components/ui';
+import { getPublishingConfig } from '@/config/publishing';
 import { cn } from '@/lib/cn';
 import type { PublishStage } from '@/lib/publishingEngine';
 import styles from './AdminShell.module.css';
@@ -25,6 +26,7 @@ export function PublishProgressModal() {
     clearPublishProgress,
   } = usePublishing();
 
+  const activeHost = getPublishingConfig().host;
   const currentStage = publishProgress?.stage ?? null;
   const activeIdx =
     currentStage && currentStage !== 'failed'
@@ -48,7 +50,7 @@ export function PublishProgressModal() {
       }
       description={
         currentStage === null
-          ? 'Every change is built and verified on Vercel before updating the live website.'
+          ? `Every change is built and verified on ${activeHost === 'cloudflare' ? 'Cloudflare Pages' : 'Vercel'} before updating the live website.`
           : undefined
       }
       size="sm"
@@ -145,7 +147,9 @@ export function PublishProgressModal() {
                 variant="secondary"
                 rightIcon={ExternalLink}
               >
-                View Vercel build log
+                {activeHost === 'cloudflare'
+                  ? 'View Cloudflare build log'
+                  : 'View Vercel build log'}
               </Button>
             ) : null}
 
