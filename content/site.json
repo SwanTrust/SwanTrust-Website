@@ -1,6 +1,6 @@
 {
   "version": 9,
-  "updatedAt": "2026-12-14T11:17:44.681Z",
+  "updatedAt": "2026-12-16T13:10:10.329Z",
   "settings": {
     "trustName": "SWAN Public Health Awareness and Research Trust",
     "shortName": "SWAN Trust",
@@ -391,7 +391,7 @@
       "id": "camp-thadigadapa",
       "title": "Kodhanda Ramalayam Medical Camp",
       "venue": "Kodhanda Ramalayam",
-      "location": "Thadigadapa",
+      "location": "Tadigadapa",
       "dateDisplay": "21 June 2026",
       "isoDate": "2026-06-21",
       "timeWindow": "Team arrived around 8:45 AM",
