@@ -8,5 +8,7 @@
     // Future backend Worker (e.g. Razorpay API under /api/):
     // 1. Add top-level "main": "src/worker.ts"
     // 2. Add "binding": "ASSETS" and "run_worker_first": ["/api/*"] inside "assets"
-  }
+  },
+  // Required by "npx wrangler preview" (Cloudflare preview builds for publish/* branches)
+  "previews": {}
 }
