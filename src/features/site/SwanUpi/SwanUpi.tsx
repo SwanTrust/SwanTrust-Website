@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Copy, Smartphone } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import {
   Button,
   Container,
   Heading,
-  Icon,
   Modal,
   Reveal,
   Section,
@@ -111,7 +110,12 @@ export function SwanUpi({ swanUpi }: SwanUpiProps) {
     }
     if (device === 'ios') {
       setIosModalOpen(true);
+      return;
     }
+    showToast({
+      title: "UPI apps open only on phones. Please scan the QR code with your phone's UPI app.",
+      variant: 'info',
+    });
   };
 
   const qrAlt = swanUpi.qrImage.alt.trim() || 'UPI QR code to donate to SWAN Trust';
@@ -176,27 +180,18 @@ export function SwanUpi({ swanUpi }: SwanUpiProps) {
           </Reveal>
 
           <Reveal delay={0.14} className={styles.actionArea}>
-            {device === 'desktop' ? (
-              <Text size="sm" tone="muted" measure={false} className={styles.hint}>
-                Scan this QR with any UPI app on your phone.
-              </Text>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="lg"
-                  onClick={handleOpenUpiApp}
-                  className={styles.openAppButton}
-                >
-                  <Icon icon={Smartphone} size="sm" aria-hidden="true" />
-                  <span>{swanUpi.buttonLabel}</span>
-                </Button>
-                <Text size="sm" tone="muted" measure={false} className={styles.hint}>
-                  If nothing opens, scan the QR or copy the UPI ID.
-                </Text>
-              </>
-            )}
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={handleOpenUpiApp}
+              className={styles.openAppButton}
+            >
+              {swanUpi.buttonLabel}
+            </Button>
+            <Text size="sm" tone="muted" measure={false} className={styles.hint}>
+              If nothing opens, scan the QR or copy the UPI ID.
+            </Text>
           </Reveal>
         </div>
       </Container>
