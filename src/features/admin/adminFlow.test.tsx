@@ -310,4 +310,54 @@ describe('Admin editors, repeaters, theme presets, split preview, and publishing
     });
     expect(screen.getByText('Impact Summary')).toBeDefined();
   });
+
+  it('edits Swan UPI fields, validates UPI ID and payment link, and rebuilds payment link', () => {
+    setUnlockedGitHubKeyForTest('github_pat_test_token');
+    render(
+      <MemoryRouter
+        initialEntries={['/admin/swan-upi']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <AppProviders>
+          <Routes>
+            <Route path="/admin/*" element={<AdminPage />} />
+          </Routes>
+        </AppProviders>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Swan UPI' })).toBeDefined();
+    expect(
+      screen.getByText(/After changing the UPI ID or QR image, test it with a .*1 payment/i),
+    ).toBeDefined();
+
+    // Advanced section starts collapsed
+    expect(screen.queryByLabelText(/UPI payment link/i)).toBeNull();
+
+    const upiInput = screen.getByLabelText<HTMLInputElement>(/UPI ID/i);
+    fireEvent.change(upiInput, { target: { value: 'bad-upi' } });
+    expect(screen.getByText(/Enter a valid UPI ID in the format name@bank/i)).toBeDefined();
+
+    fireEvent.change(upiInput, { target: { value: 'newtrust@sbi' } });
+    const payeeInput = screen.getByLabelText<HTMLInputElement>(/Payee name/i);
+    fireEvent.change(payeeInput, { target: { value: 'SWAN Trust' } });
+
+    const rebuildBtn = screen.getByRole('button', { name: /Rebuild payment link from UPI ID/i });
+    fireEvent.click(rebuildBtn);
+    expect(useContentStore.getState().draft.swanUpi.upiPaymentLink).toBe(
+      'upi://pay?pa=newtrust%40sbi&pn=SWAN%20Trust&cu=INR',
+    );
+
+    const toggleAdvancedBtn = screen.getByRole('button', { name: /Show Advanced/i });
+    fireEvent.click(toggleAdvancedBtn);
+    expect(
+      screen.getByText(
+        /The link inside the bank QR code\. Change it only if the bank gives you a new QR\./i,
+      ),
+    ).toBeDefined();
+
+    const linkArea = screen.getByLabelText<HTMLTextAreaElement>(/UPI payment link/i);
+    fireEvent.change(linkArea, { target: { value: 'https://invalid.example.com' } });
+    expect(screen.getByText(/Payment link must start with "upi:\/\/pay\?"/i)).toBeDefined();
+  });
 });

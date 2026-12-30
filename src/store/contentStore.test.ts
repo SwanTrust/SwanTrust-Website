@@ -316,4 +316,34 @@ describe('useContentStore draft, live sync, discard, and import/export', () => {
     expect(reloadedPublished.hero.headline).toBe(PUBLISHED_SITE_CONTENT.hero.headline);
     expect(reloadedPublished.hero.headline).not.toBe('Hijacked Browser Headline');
   });
+
+  it('migrates v9 content to v10 by adding swanUpi after getInvolved without altering other content', () => {
+    const v9Content: Record<string, unknown> = {
+      ...DEFAULT_SITE_CONTENT,
+      version: 9,
+      hero: { ...DEFAULT_SITE_CONTENT.hero, headline: 'Custom v9 Hero Headline' },
+      about: { ...DEFAULT_SITE_CONTENT.about, heading: 'Custom v9 About Heading' },
+      sectionOrder: DEFAULT_SITE_CONTENT.sectionOrder.filter((id) => id !== 'swanUpi'),
+      sections: DEFAULT_SITE_CONTENT.sections.filter((sec) => sec.id !== 'swanUpi'),
+    };
+    delete v9Content.swanUpi;
+
+    const result = parseAndMigrateContent(v9Content);
+    expect(result.usedFallback).toBe(false);
+    expect(result.migrated).toBe(true);
+    expect(result.content.version).toBe(10);
+    expect(result.content.hero.headline).toBe('Custom v9 Hero Headline');
+    expect(result.content.about.heading).toBe('Custom v9 About Heading');
+    expect(result.content.swanUpi).toEqual(DEFAULT_SITE_CONTENT.swanUpi);
+
+    const getInvolvedIdx = result.content.sectionOrder.indexOf('getInvolved');
+    const swanUpiIdx = result.content.sectionOrder.indexOf('swanUpi');
+    const contactIdx = result.content.sectionOrder.indexOf('contact');
+    expect(swanUpiIdx).toBe(getInvolvedIdx + 1);
+    expect(contactIdx).toBe(swanUpiIdx + 1);
+
+    const swanUpiSection = result.content.sections.find((sec) => sec.id === 'swanUpi');
+    expect(swanUpiSection?.visible).toBe(true);
+    expect(swanUpiSection?.label).toBe('Swan UPI');
+  });
 });

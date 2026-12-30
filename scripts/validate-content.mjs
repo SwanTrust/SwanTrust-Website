@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { siteContentSchema } from '../src/content/siteSchemaDef.mjs';
+import { applySwanUpiV10Defaults, siteContentSchema } from '../src/content/siteSchemaDef.mjs';
 
 function collectImageStrings(value, out = []) {
   if (typeof value === 'string') {
@@ -24,7 +24,8 @@ function collectImageStrings(value, out = []) {
 
 export function validateSiteContentData(data, rootDir = process.cwd()) {
   const errors = [];
-  const parsed = siteContentSchema.safeParse(data);
+  const migratedData = applySwanUpiV10Defaults(data);
+  const parsed = siteContentSchema.safeParse(migratedData);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const loc = issue.path.length > 0 ? issue.path.join('.') : 'root';

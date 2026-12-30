@@ -13,6 +13,7 @@ import {
   MessageSquareQuote,
   Palette,
   Phone,
+  QrCode,
   Settings,
   ShieldCheck,
   Stethoscope,
@@ -139,6 +140,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         isDirty: (d, p) => diff(d.getInvolved, p.getInvolved),
       },
       {
+        to: '/admin/swan-upi',
+        label: 'Swan UPI',
+        icon: QrCode,
+        isDirty: (d, p) => diff(d.swanUpi, p.swanUpi),
+      },
+      {
         to: '/admin/contact-seo',
         label: 'Contact, Footer & SEO',
         icon: Phone,
@@ -184,6 +191,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/admin/outreach': 'Outreach',
   '/admin/testimonials': 'Testimonials',
   '/admin/get-involved': 'Get Involved',
+  '/admin/swan-upi': 'Swan UPI',
   '/admin/contact-seo': 'Contact, Footer & SEO',
   '/admin/gallery': 'Photo Gallery',
   '/admin/media': 'Media Library',

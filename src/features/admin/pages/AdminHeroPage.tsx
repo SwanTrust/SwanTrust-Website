@@ -11,6 +11,7 @@ const TARGET_OPTIONS: Array<{ value: SectionId; label: string }> = [
   { value: 'about', label: 'About' },
   { value: 'services', label: 'Services' },
   { value: 'getInvolved', label: 'Get Involved' },
+  { value: 'swanUpi', label: 'Swan UPI (Donate)' },
 ];
 
 export function AdminHeroPage() {

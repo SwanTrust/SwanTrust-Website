@@ -24,6 +24,7 @@ const SECTION_TARGET_OPTIONS: Array<{ value: SectionId; label: string }> = [
   { value: 'testimonials', label: 'Testimonials' },
   { value: 'gallery', label: 'Photo Gallery' },
   { value: 'getInvolved', label: 'Get Involved' },
+  { value: 'swanUpi', label: 'Swan UPI (Donate)' },
   { value: 'contact', label: 'Contact' },
 ];
 

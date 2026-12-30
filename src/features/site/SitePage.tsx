@@ -25,6 +25,7 @@ import { Moments } from './Moments/Moments';
 import { Navbar } from './Navbar/Navbar';
 import { Outreach } from './Outreach/Outreach';
 import { Services } from './Services/Services';
+import { SwanUpi } from './SwanUpi/SwanUpi';
 import { Testimonials } from './Testimonials/Testimonials';
 import styles from './SitePage.module.css';
 
@@ -116,6 +117,8 @@ export function SitePage({ previewMode = false }: { previewMode?: boolean }) {
         return <Gallery key={id} sectionContent={content.gallerySection} items={content.gallery} />;
       case 'getInvolved':
         return <GetInvolved key={id} getInvolved={content.getInvolved} />;
+      case 'swanUpi':
+        return <SwanUpi key={id} swanUpi={content.swanUpi} />;
       case 'contact':
         return <Contact key={id} contact={content.contact} settings={content.settings} />;
     }
