@@ -10,6 +10,7 @@ export type SectionId =
   | 'testimonials'
   | 'gallery'
   | 'getInvolved'
+  | 'swanUpi'
   | 'contact';
 
 export interface ImageAsset {
@@ -284,6 +285,16 @@ export interface GetInvolvedContent {
   ways: InvolvementWay[];
 }
 
+export interface SwanUpiContent {
+  heading: string;
+  description: string;
+  qrImage: ImageAsset;
+  upiId: string;
+  payeeName: string;
+  upiPaymentLink: string;
+  buttonLabel: string;
+}
+
 export interface ContactContent {
   heading: string;
   intro: string;
@@ -347,6 +358,7 @@ export interface SiteContent {
   gallerySection: GallerySectionContent;
   gallery: GalleryItem[];
   getInvolved: GetInvolvedContent;
+  swanUpi: SwanUpiContent;
   contact: ContactContent;
   footer: FooterContent;
   seo: SeoSettings;

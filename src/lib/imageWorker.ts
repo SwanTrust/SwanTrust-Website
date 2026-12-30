@@ -1,6 +1,7 @@
 interface WorkerRequest {
   file: File;
   supportsWebp: boolean;
+  lossless?: boolean;
   constants: {
     IMAGE_MAX_LONG_EDGE: number;
     IMAGE_THUMB_MAX_LONG_EDGE: number;
@@ -39,6 +40,7 @@ async function encodeVariant(
   maxLongEdge: number,
   isThumb: boolean,
   supportsWebp: boolean,
+  lossless: boolean,
   constants: WorkerRequest['constants'],
 ) {
   const { width, height } = computeSize(bitmap.width, bitmap.height, maxLongEdge);
@@ -47,7 +49,16 @@ async function encodeVariant(
   if (!ctx) {
     throw new Error('We could not process this image. Please try a different photo.');
   }
+  if (lossless) {
+    ctx.imageSmoothingEnabled = false;
+  }
   ctx.drawImage(bitmap, 0, 0, width, height);
+
+  if (lossless) {
+    const pngBlob = await canvas.convertToBlob({ type: 'image/png' });
+    return { blob: pngBlob, mimeType: pngBlob.type || 'image/png', width, height };
+  }
+
   const alpha = hasTransparency(ctx, width, height);
 
   if (supportsWebp) {
@@ -93,13 +104,14 @@ async function encodeVariant(
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   let bitmap: ImageBitmap | null = null;
   try {
-    const { file, supportsWebp, constants } = event.data;
+    const { file, supportsWebp, lossless = false, constants } = event.data;
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const full = await encodeVariant(
       bitmap,
       constants.IMAGE_MAX_LONG_EDGE,
       false,
       supportsWebp,
+      lossless,
       constants,
     );
     const thumb = await encodeVariant(
@@ -107,6 +119,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       constants.IMAGE_THUMB_MAX_LONG_EDGE,
       true,
       supportsWebp,
+      lossless,
       constants,
     );
     self.postMessage({

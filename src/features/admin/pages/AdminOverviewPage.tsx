@@ -23,6 +23,7 @@ const SECTION_ROUTES: Record<SectionId, string> = {
   testimonials: '/admin/testimonials',
   gallery: '/admin/gallery',
   getInvolved: '/admin/get-involved',
+  swanUpi: '/admin/swan-upi',
   contact: '/admin/contact-seo',
 };
 

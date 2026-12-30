@@ -2,7 +2,12 @@ import { useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { Button, Field, SmartImage, Text, TextInput, useToast } from '@/components/ui';
 import type { ImageAsset } from '@/content/schema';
-import { UPLOAD_FORMAT_HINT, saveUploadedImage, toImageErrorMessage } from '@/lib/imageDb';
+import {
+  UPLOAD_FORMAT_HINT,
+  saveUploadedImage,
+  toImageErrorMessage,
+  type ProcessImageOptions,
+} from '@/lib/imageDb';
 import styles from './AdminBlocks.module.css';
 
 export interface ImageFieldProps {
@@ -11,6 +16,7 @@ export interface ImageFieldProps {
   onChange: (next: ImageAsset) => void;
   sizeHint?: string;
   aspectRatio?: string;
+  pipelineOptions?: ProcessImageOptions;
 }
 
 export function ImageField({
@@ -19,6 +25,7 @@ export function ImageField({
   onChange,
   sizeHint = UPLOAD_FORMAT_HINT,
   aspectRatio = '4 / 3',
+  pipelineOptions,
 }: ImageFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -30,7 +37,7 @@ export function ImageField({
     setUploading(true);
     setUploadError(null);
     try {
-      const { key, record } = await saveUploadedImage(file);
+      const { key, record } = await saveUploadedImage(file, pipelineOptions);
       onChange({
         ...value,
         src: key,

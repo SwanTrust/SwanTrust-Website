@@ -1,6 +1,7 @@
 import type { SiteContent } from './schema';
+import { DEFAULT_SWAN_UPI } from './siteSchemaDef.mjs';
 
-export const CONTENT_SCHEMA_VERSION = 9;
+export const CONTENT_SCHEMA_VERSION = 10;
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   version: CONTENT_SCHEMA_VERSION,
@@ -66,6 +67,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     'testimonials',
     'gallery',
     'getInvolved',
+    'swanUpi',
     'contact',
   ],
   sections: [
@@ -79,8 +81,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     { id: 'testimonials', label: 'Community Voices', visible: true, order: 8 },
     { id: 'gallery', label: 'Field Gallery', visible: true, order: 9 },
     { id: 'getInvolved', label: 'Get Involved', visible: true, order: 10 },
-    { id: 'contact', label: 'Contact', visible: true, order: 11 },
-    { id: 'stats', label: 'Impact Summary', visible: false, order: 12 },
+    { id: 'swanUpi', label: 'Swan UPI', visible: true, order: 11 },
+    { id: 'contact', label: 'Contact', visible: true, order: 12 },
+    { id: 'stats', label: 'Impact Summary', visible: false, order: 13 },
   ],
   hero: {
     headline: 'SWAN Public Health Awareness and Research Trust',
@@ -594,6 +597,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
           'Hello SWAN Trust, we would like to invite the trust to conduct a medical camp or awareness session in our area.',
       },
     ],
+  },
+  swanUpi: {
+    ...DEFAULT_SWAN_UPI,
+    qrImage: { ...DEFAULT_SWAN_UPI.qrImage },
   },
   contact: {
     heading: 'Reach SWAN Trust',

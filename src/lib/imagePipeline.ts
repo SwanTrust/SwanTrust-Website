@@ -50,6 +50,8 @@ export interface ProcessImageOptions {
   timeoutMs?: number;
   skipWorker?: boolean;
   bypassSizeLimit?: boolean;
+  lossless?: boolean;
+  minThumbLongEdge?: number;
 }
 
 export const UPLOAD_FORMAT_HINT =
@@ -494,6 +496,7 @@ async function encodeCanvasOnMainThread(
   maxLongEdge: number,
   isThumb: boolean,
   supportsWebp: boolean,
+  lossless = false,
 ): Promise<{ blob: Blob; mimeType: string; width: number; height: number }> {
   const { width, height } = computeScaledDimensions(decoded.width, decoded.height, maxLongEdge);
   const canvas = document.createElement('canvas');
@@ -507,7 +510,23 @@ async function encodeCanvasOnMainThread(
     );
   }
 
+  if (lossless) {
+    ctx.imageSmoothingEnabled = false;
+  }
+
   decoded.drawToCanvas(ctx, width, height);
+
+  if (lossless) {
+    const pngBlob = await canvasToBlob(canvas, 'image/png');
+    if (pngBlob) {
+      return { blob: pngBlob, mimeType: pngBlob.type || 'image/png', width, height };
+    }
+    throw new ImagePipelineError(
+      'processing-failed',
+      'We could not process this image. Please try a different photo.',
+    );
+  }
+
   const hasAlpha = checkCanvasHasTransparency(ctx, width, height);
 
   if (supportsWebp) {
@@ -581,6 +600,8 @@ async function runWorkerPipeline(
   file: File,
   supportsWebp: boolean,
   timeoutMs: number,
+  thumbMaxLongEdge: number,
+  lossless: boolean,
 ): Promise<WorkerEncodedResponse> {
   return new Promise((resolve, reject) => {
     let worker: Worker;
@@ -620,9 +641,10 @@ async function runWorkerPipeline(
     worker.postMessage({
       file,
       supportsWebp,
+      lossless,
       constants: {
         IMAGE_MAX_LONG_EDGE,
-        IMAGE_THUMB_MAX_LONG_EDGE,
+        IMAGE_THUMB_MAX_LONG_EDGE: thumbMaxLongEdge,
         IMAGE_WEBP_QUALITY,
         IMAGE_THUMB_WEBP_QUALITY,
         IMAGE_JPEG_QUALITIES,
@@ -712,6 +734,11 @@ export async function processImage(
   });
   const supportsWebp = await detectWebpSupport(options.forceWebP);
   const timeoutMs = options.timeoutMs ?? IMAGE_PROCESSING_TIMEOUT_MS;
+  const lossless = options.lossless === true;
+  const thumbMaxLongEdge = Math.max(
+    IMAGE_THUMB_MAX_LONG_EDGE,
+    options.minThumbLongEdge ?? (lossless ? 600 : IMAGE_THUMB_MAX_LONG_EDGE),
+  );
 
   let encodedFull: { blob: Blob; mimeType: string; width: number; height: number };
   let encodedThumb: { blob: Blob; mimeType: string; width: number; height: number };
@@ -720,7 +747,13 @@ export async function processImage(
 
   if (!options.skipWorker && canUseWorkerPipeline()) {
     try {
-      const workerResult = await runWorkerPipeline(file, supportsWebp, timeoutMs);
+      const workerResult = await runWorkerPipeline(
+        file,
+        supportsWebp,
+        timeoutMs,
+        thumbMaxLongEdge,
+        lossless,
+      );
       encodedFull = workerResult.full;
       encodedThumb = workerResult.thumb;
       decodedWidth = workerResult.decodedWidth;
@@ -737,11 +770,11 @@ export async function processImage(
         decodedWidth = decoded.width;
         decodedHeight = decoded.height;
         encodedFull = await runWithTimeout(
-          encodeCanvasOnMainThread(decoded, IMAGE_MAX_LONG_EDGE, false, supportsWebp),
+          encodeCanvasOnMainThread(decoded, IMAGE_MAX_LONG_EDGE, false, supportsWebp, lossless),
           timeoutMs,
         );
         encodedThumb = await runWithTimeout(
-          encodeCanvasOnMainThread(decoded, IMAGE_THUMB_MAX_LONG_EDGE, true, supportsWebp),
+          encodeCanvasOnMainThread(decoded, thumbMaxLongEdge, true, supportsWebp, lossless),
           timeoutMs,
         );
       } finally {
@@ -757,11 +790,11 @@ export async function processImage(
       decodedWidth = decoded.width;
       decodedHeight = decoded.height;
       encodedFull = await runWithTimeout(
-        encodeCanvasOnMainThread(decoded, IMAGE_MAX_LONG_EDGE, false, supportsWebp),
+        encodeCanvasOnMainThread(decoded, IMAGE_MAX_LONG_EDGE, false, supportsWebp, lossless),
         timeoutMs,
       );
       encodedThumb = await runWithTimeout(
-        encodeCanvasOnMainThread(decoded, IMAGE_THUMB_MAX_LONG_EDGE, true, supportsWebp),
+        encodeCanvasOnMainThread(decoded, thumbMaxLongEdge, true, supportsWebp, lossless),
         timeoutMs,
       );
     } finally {
@@ -783,7 +816,7 @@ export async function processImage(
       encodedThumb,
       decodedWidth,
       decodedHeight,
-      IMAGE_THUMB_MAX_LONG_EDGE,
+      thumbMaxLongEdge,
       inspection,
     ),
   ]);
