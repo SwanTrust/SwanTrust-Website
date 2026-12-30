@@ -1,6 +1,6 @@
 {
-  "version": 9,
-  "updatedAt": "2026-12-16T14:10:25.330Z",
+  "version": 10,
+  "updatedAt": "2026-12-30T12:24:52.709Z",
   "settings": {
     "trustName": "SWAN Public Health Awareness and Research Trust",
     "shortName": "SWAN Trust",
@@ -90,6 +90,7 @@
     "outreach",
     "testimonials",
     "gallery",
+    "swanUpi",
     "getInvolved",
     "contact"
   ],
@@ -153,6 +154,12 @@
       "label": "Get Involved",
       "visible": true,
       "order": 10
+    },
+    {
+      "id": "swanUpi",
+      "label": "Swan UPI",
+      "visible": true,
+      "order": 13
     },
     {
       "id": "contact",
@@ -641,6 +648,18 @@
         "whatsappPrefill": "Hello SWAN Trust, we would like to invite the trust to conduct a medical camp or awareness session in our area."
       }
     ]
+  },
+  "swanUpi": {
+    "heading": "Swan UPI",
+    "description": "Your contribution helps us run free medical camps and health awareness programmes. Donate instantly using any UPI app.",
+    "qrImage": {
+      "src": "/images/upi/swan-upi-qr.png",
+      "alt": "UPI QR code to donate to SWAN Trust"
+    },
+    "upiId": "swan1@indianbk",
+    "payeeName": "SWAN PUBLIC HEALTH RESEARCH AND AWARENESS TRUST",
+    "upiPaymentLink": "upi://pay?appid=inb_admin&tr=IND689c88dd2fff4443a6a04c772c58192e&am=&mc=&pa=swan1@indianbk&pn=SWAN%20PUBLIC%20HEALTH%20RESEARCH%20AND%20AWARENESS%20TRUST&tn=&am=&cu=&bn=SWAN%20PUBLIC%20HEALTH%20RESEARCH%20AND%20AWARENESS%20TRUST&mode=01&purpose=",
+    "buttonLabel": "Open UPI App on This Device"
   },
   "contact": {
     "heading": "Reach SWAN Trust",
