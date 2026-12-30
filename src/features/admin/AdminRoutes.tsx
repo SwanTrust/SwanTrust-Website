@@ -19,6 +19,7 @@ import { AdminPublishingAccessPage } from './pages/AdminPublishingAccessPage';
 import { AdminServicesPage } from './pages/AdminServicesPage';
 import { AdminSiteSettingsPage } from './pages/AdminSiteSettingsPage';
 import { AdminStatsPage } from './pages/AdminStatsPage';
+import { AdminSwanUpiPage } from './pages/AdminSwanUpiPage';
 import { AdminTestimonialsPage } from './pages/AdminTestimonialsPage';
 import { AdminThemePage } from './pages/AdminThemePage';
 
@@ -50,6 +51,7 @@ export function AdminRoutes() {
           <Route path="outreach" element={<AdminOutreachPage />} />
           <Route path="testimonials" element={<AdminTestimonialsPage />} />
           <Route path="get-involved" element={<AdminGetInvolvedPage />} />
+          <Route path="swan-upi" element={<AdminSwanUpiPage />} />
           <Route path="contact-seo" element={<AdminContactSeoPage />} />
           <Route path="gallery" element={<AdminGalleryPage />} />
           <Route path="media" element={<AdminMediaPage />} />

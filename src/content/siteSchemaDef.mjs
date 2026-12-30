@@ -12,6 +12,7 @@ export const sectionIdSchema = z.enum([
   'testimonials',
   'gallery',
   'getInvolved',
+  'swanUpi',
   'contact',
 ]);
 
@@ -284,6 +285,15 @@ export const siteContentSchema = z.object({
       }),
     ),
   }),
+  swanUpi: z.object({
+    heading: z.string(),
+    description: z.string(),
+    qrImage: imageAssetSchema,
+    upiId: z.string(),
+    payeeName: z.string(),
+    upiPaymentLink: z.string(),
+    buttonLabel: z.string(),
+  }),
   contact: z.object({
     heading: z.string(),
     intro: z.string(),
@@ -319,3 +329,89 @@ export const siteContentSchema = z.object({
     ogImage: imageAssetSchema,
   }),
 });
+
+export const DEFAULT_SWAN_UPI = {
+  heading: 'Swan UPI',
+  description:
+    'Your contribution helps us run free medical camps and health awareness programmes. Donate instantly using any UPI app.',
+  qrImage: {
+    src: '/images/upi/swan-upi-qr.png',
+    alt: 'UPI QR code to donate to SWAN Trust',
+  },
+  upiId: 'swan1@indianbk',
+  payeeName: 'SWAN PUBLIC HEALTH RESEARCH AND AWARENESS TRUST',
+  upiPaymentLink:
+    'upi://pay?appid=inb_admin&tr=IND689c88dd2fff4443a6a04c772c58192e&am=&mc=&pa=swan1@indianbk&pn=SWAN%20PUBLIC%20HEALTH%20RESEARCH%20AND%20AWARENESS%20TRUST&tn=&am=&cu=&bn=SWAN%20PUBLIC%20HEALTH%20RESEARCH%20AND%20AWARENESS%20TRUST&mode=01&purpose=',
+  buttonLabel: 'Open UPI App on This Device',
+};
+
+function insertSwanUpiInOrder(order) {
+  if (!Array.isArray(order) || order.includes('swanUpi')) {
+    return order;
+  }
+  const next = [...order];
+  const getInvolvedIdx = next.indexOf('getInvolved');
+  if (getInvolvedIdx !== -1) {
+    next.splice(getInvolvedIdx + 1, 0, 'swanUpi');
+    return next;
+  }
+  const contactIdx = next.indexOf('contact');
+  if (contactIdx !== -1) {
+    next.splice(contactIdx, 0, 'swanUpi');
+    return next;
+  }
+  next.push('swanUpi');
+  return next;
+}
+
+function insertSwanUpiInSections(sections) {
+  if (
+    !Array.isArray(sections) ||
+    sections.some((sec) => sec && typeof sec === 'object' && sec.id === 'swanUpi')
+  ) {
+    return sections;
+  }
+  const next = [...sections];
+  const entry = {
+    id: 'swanUpi',
+    label: 'Swan UPI',
+    visible: true,
+    order: next.length + 1,
+  };
+  const getInvolvedIdx = next.findIndex(
+    (sec) => sec && typeof sec === 'object' && sec.id === 'getInvolved',
+  );
+  if (getInvolvedIdx !== -1) {
+    next.splice(getInvolvedIdx + 1, 0, entry);
+    return next;
+  }
+  const contactIdx = next.findIndex(
+    (sec) => sec && typeof sec === 'object' && sec.id === 'contact',
+  );
+  if (contactIdx !== -1) {
+    next.splice(contactIdx, 0, entry);
+    return next;
+  }
+  next.push(entry);
+  return next;
+}
+
+export function applySwanUpiV10Defaults(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return raw;
+  }
+  const next = { ...raw };
+  if (next.swanUpi === undefined) {
+    next.swanUpi = {
+      ...DEFAULT_SWAN_UPI,
+      qrImage: { ...DEFAULT_SWAN_UPI.qrImage },
+    };
+  }
+  if (Array.isArray(next.sectionOrder)) {
+    next.sectionOrder = insertSwanUpiInOrder(next.sectionOrder);
+  }
+  if (Array.isArray(next.sections)) {
+    next.sections = insertSwanUpiInSections(next.sections);
+  }
+  return next;
+}

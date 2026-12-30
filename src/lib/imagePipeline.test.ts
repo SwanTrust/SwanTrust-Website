@@ -430,4 +430,32 @@ describe('processImage WebP, non-WebP fallback, transparency, and real output me
     expect(detectMimeFromBytes(makePngBytes())).toBe('image/png');
     expect(detectMimeFromBytes(makeWebpBytes())).toBe('image/webp');
   });
+
+  it('encodes QR images losslessly as PNG and never shrinks below 600px when lossless is enabled', async () => {
+    const cleanup = setupCanvasMock({
+      sourceWidth: 1024,
+      sourceHeight: 1024,
+      hasAlpha: false,
+      encodeSizes: {
+        'image/png': 24_000,
+        'image/webp': 9_000,
+      },
+    });
+
+    try {
+      const qrFile = new File([makePngBytes(false, 40_000)], 'qr.png', { type: 'image/png' });
+      const res = await processImage(qrFile, {
+        forceWebP: true,
+        skipWorker: true,
+        lossless: true,
+        minThumbLongEdge: 600,
+      });
+      expect(res.full.mimeType).toBe('image/png');
+      expect(res.full.width).toBe(1024);
+      expect(res.thumb.mimeType).toBe('image/png');
+      expect(res.thumb.width).toBe(600);
+    } finally {
+      cleanup();
+    }
+  });
 });

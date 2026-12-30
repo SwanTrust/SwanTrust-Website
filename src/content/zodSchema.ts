@@ -1,6 +1,6 @@
 import { CONTENT_SCHEMA_VERSION, DEFAULT_SITE_CONTENT } from './defaults';
 import type { SectionId, SiteContent } from './schema';
-import { sectionIdSchema, siteContentSchema } from './siteSchemaDef.mjs';
+import { applySwanUpiV10Defaults, sectionIdSchema, siteContentSchema } from './siteSchemaDef.mjs';
 
 export { sectionIdSchema, siteContentSchema };
 
@@ -169,6 +169,22 @@ export function parseAndMigrateContent(raw: unknown): ContentParseResult {
     }
   }
 
+  if (versionNum < 10 || !isRecord(raw.swanUpi)) {
+    const v10Defaults = applySwanUpiV10Defaults({
+      sectionOrder: migratedOrder,
+      sections: migratedSections,
+      ...(isRecord(raw.swanUpi) ? { swanUpi: raw.swanUpi } : {}),
+    }) as {
+      sectionOrder: SectionId[];
+      sections: Array<Record<string, unknown>>;
+    };
+    migratedOrder = v10Defaults.sectionOrder;
+    migratedSections = v10Defaults.sections;
+    if (!isRecord(raw.swanUpi)) {
+      needsMigration = true;
+    }
+  }
+
   const migrateV8 = versionNum < 8;
   const migrateV9 = versionNum < 9;
   const legacyGalleryImageMap: Record<string, string> = {
@@ -223,6 +239,13 @@ export function parseAndMigrateContent(raw: unknown): ContentParseResult {
     gallerySection: mergeRecord(DEFAULT_SITE_CONTENT.gallerySection, raw.gallerySection),
     ...(migratedGallery !== undefined ? { gallery: migratedGallery } : {}),
     getInvolved: mergeRecord(DEFAULT_SITE_CONTENT.getInvolved, raw.getInvolved),
+    swanUpi: {
+      ...mergeRecord(DEFAULT_SITE_CONTENT.swanUpi, raw.swanUpi),
+      qrImage: mergeRecord(
+        DEFAULT_SITE_CONTENT.swanUpi.qrImage,
+        isRecord(raw.swanUpi) ? raw.swanUpi.qrImage : undefined,
+      ),
+    },
     contact: mergeRecord(DEFAULT_SITE_CONTENT.contact, raw.contact),
     footer: mergeRecord(DEFAULT_SITE_CONTENT.footer, raw.footer),
     seo: mergeRecord(DEFAULT_SITE_CONTENT.seo, raw.seo),

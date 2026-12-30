@@ -1,0 +1,161 @@
+.wrapper {
+  max-width: 520px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-6);
+}
+
+.header {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.description {
+  max-width: 48ch;
+  line-height: var(--leading-relaxed);
+}
+
+.qrCard {
+  position: relative;
+  padding: var(--space-5);
+  background-color: #ffffff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  border: var(--border-thin) solid var(--color-line-subtle);
+}
+
+.bracket {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--color-gold);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.bracketTl {
+  top: 10px;
+  left: 10px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: var(--radius-sm);
+}
+
+.bracketTr {
+  top: 10px;
+  right: 10px;
+  border-width: 2px 2px 0 0;
+  border-top-right-radius: var(--radius-sm);
+}
+
+.bracketBl {
+  bottom: 10px;
+  left: 10px;
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: var(--radius-sm);
+}
+
+.bracketBr {
+  bottom: 10px;
+  right: 10px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: var(--radius-sm);
+}
+
+.qrFrame {
+  width: 240px;
+  height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qrImageBox {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.qrImageBox img {
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.upiRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.upiPill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  background-color: #ffffff;
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: 999px;
+  box-shadow: var(--shadow-xs);
+}
+
+.upiIdText {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-midnight);
+  letter-spacing: 0.01em;
+  user-select: all;
+}
+
+.actionArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.openAppButton {
+  width: 100%;
+  max-width: 340px;
+}
+
+.hint {
+  max-width: 42ch;
+}
+
+.iosSheetBody {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.iosAppList {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.iosAppButton {
+  width: 100%;
+  justify-content: center;
+}
+
+.iosSheetNote {
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .qrCard {
+    padding: var(--space-4);
+  }
+
+  .qrFrame {
+    width: 220px;
+    height: 220px;
+  }
+}
