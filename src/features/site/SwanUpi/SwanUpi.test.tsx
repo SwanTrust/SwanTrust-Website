@@ -92,12 +92,44 @@ describe('SwanUpi public section', () => {
     expect(copyButton.textContent).toContain('Copy');
   });
 
-  it('hides the open-app button on desktop and shows the scan hint', () => {
+  it('shows the open-app button without an icon on desktop and shows a toast without navigating when clicked', () => {
     setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', 0);
-    renderSwanUpi();
+    const originalLocation = window.location;
+    let assignedHref = '';
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        get href() {
+          return assignedHref;
+        },
+        set href(val: string) {
+          assignedHref = val;
+        },
+      },
+    });
 
-    expect(screen.queryByRole('button', { name: /Open UPI App on This Device/i })).toBeNull();
-    expect(screen.getByText('Scan this QR with any UPI app on your phone.')).toBeDefined();
+    try {
+      renderSwanUpi();
+
+      const openButton = screen.getByRole('button', { name: /Open UPI App on This Device/i });
+      expect(openButton.querySelector('svg')).toBeNull();
+      expect(openButton.textContent).toBe('Open UPI App on This Device');
+      expect(screen.getByText('If nothing opens, scan the QR or copy the UPI ID.')).toBeDefined();
+      expect(screen.queryByText('Scan this QR with any UPI app on your phone.')).toBeNull();
+
+      fireEvent.click(openButton);
+      expect(assignedHref).toBe('');
+      expect(
+        screen.getByText(
+          "UPI apps open only on phones. Please scan the QR code with your phone's UPI app.",
+        ),
+      ).toBeDefined();
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
   });
 
   it('opens the upi:// link directly on Android devices', () => {
